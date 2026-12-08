@@ -1,0 +1,41 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
+import authRoutes from './routes/authRoutes.js';
+import { UPLOADS_DIR } from './middleware/uploadMiddleware.js';
+import { errorHandler, notFoundHandler } from './middleware/errorMiddleware.js';
+
+const app = express();
+
+app.use(
+  helmet({
+    // Allow serving uploaded images to the Vite dev origin
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  })
+);
+
+app.use(
+  cors({
+    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    credentials: true,
+  })
+);
+
+app.use(express.json({ limit: '2mb' }));
+app.use(express.urlencoded({ extended: true }));
+app.use(cookieParser());
+
+// Serve locally uploaded logos, banners, and event images
+app.use('/uploads', express.static(UPLOADS_DIR));
+
+app.get('/api/health', (_req, res) => {
+  res.status(200).json({ status: 'ok', service: 'event-platform-api' });
+});
+
+app.use('/api/auth', authRoutes);
+
+app.use(notFoundHandler);
+app.use(errorHandler);
+
+export default app;
