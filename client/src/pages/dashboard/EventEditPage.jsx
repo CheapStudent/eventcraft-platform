@@ -1,0 +1,392 @@
+import { useEffect, useState } from 'react';
+import { useParams } from 'react-router-dom';
+import { Save } from 'lucide-react';
+import Navbar from '../../components/common/Navbar';
+import EventWorkspaceHeader from '../../components/dashboard/EventWorkspaceHeader';
+import TicketCategoriesEditor from '../../components/dashboard/TicketCategoriesEditor';
+import api, { resolveAssetUrl } from '../../api/axios';
+
+function toDateTimeLocal(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const offset = d.getTimezoneOffset();
+  const local = new Date(d.getTime() - offset * 60000);
+  return local.toISOString().slice(0, 16);
+}
+
+export default function EventEditPage() {
+  const { id } = useParams();
+
+  const [event, setEvent] = useState(null);
+  const [form, setForm] = useState(null);
+  const [bannerFile, setBannerFile] = useState(null);
+  const [logoFile, setLogoFile] = useState(null);
+
+  const [maxCapacity, setMaxCapacity] = useState(100);
+  const [regStartDate, setRegStartDate] = useState('');
+  const [regEndDate, setRegEndDate] = useState('');
+  const [categories, setCategories] = useState([]);
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [savingDetails, setSavingDetails] = useState(false);
+  const [savingTickets, setSavingTickets] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadEvent() {
+      try {
+        const res = await api.get(`/events/${id}`);
+        if (!active) return;
+
+        const ev = res.data.event;
+        setEvent(ev);
+        setForm({
+          title: ev.title,
+          description: ev.description,
+          category: ev.category,
+          eventDate: new Date(ev.eventDate).toISOString().slice(0, 10),
+          startTime: ev.startTime,
+          endTime: ev.endTime,
+          mode: ev.mode,
+          venue: ev.venue,
+          organizerName: ev.organizerName,
+          contactEmail: ev.contactEmail,
+          contactPhone: ev.contactPhone || '',
+        });
+        setMaxCapacity(ev.maxCapacity || 100);
+        setRegStartDate(toDateTimeLocal(ev.regStartDate || new Date()));
+        setRegEndDate(
+          toDateTimeLocal(ev.regEndDate || new Date(Date.now() + 5 * 24 * 60 * 60 * 1000))
+        );
+        setCategories(
+          res.data.ticketCategories?.length
+            ? res.data.ticketCategories
+            : [{ name: 'General Pass', description: '', quantity: 100, bookedCount: 0 }]
+        );
+      } catch (err) {
+        if (active) {
+          setError(err.response?.data?.message || 'Failed to load event.');
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    loadEvent();
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  async function handleSaveDetails(e) {
+    e.preventDefault();
+    setError('');
+    setSuccess('');
+    setSavingDetails(true);
+
+    try {
+      const payload = new FormData();
+      Object.entries(form).forEach(([k, v]) => payload.append(k, v));
+      if (bannerFile) payload.append('banner', bannerFile);
+      if (logoFile) payload.append('logo', logoFile);
+
+      const res = await api.patch(`/events/${id}`, payload, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      setEvent(res.data.event);
+      setBannerFile(null);
+      setLogoFile(null);
+      setSuccess('Event details updated successfully.');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to update event details.');
+    } finally {
+      setSavingDetails(false);
+    }
+  }
+
+  async function handleSaveTickets(e) {
+    e.preventDefault();
+    setError('');
+    setSuccess('');
+    setSavingTickets(true);
+
+    try {
+      const res = await api.put(`/events/${id}/tickets`, {
+        maxCapacity: Number(maxCapacity),
+        regStartDate: new Date(regStartDate).toISOString(),
+        regEndDate: new Date(regEndDate).toISOString(),
+        categories: categories.map((cat) => ({
+          ...(cat._id ? { _id: cat._id } : {}),
+          name: cat.name.trim(),
+          description: cat.description?.trim() || '',
+          quantity: Number(cat.quantity),
+        })),
+      });
+      setEvent(res.data.event);
+      setCategories(res.data.ticketCategories);
+      setSuccess('Ticket categories & capacity saved.');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to save ticket categories.');
+    } finally {
+      setSavingTickets(false);
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50">
+      <Navbar />
+
+      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+        {loading ? (
+          <div className="h-48 animate-pulse rounded-2xl border border-slate-200 bg-white" />
+        ) : !event ? (
+          <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
+            {error || 'Event not found.'}
+          </div>
+        ) : (
+          <>
+            <EventWorkspaceHeader event={event} />
+
+            {error && (
+              <div
+                role="alert"
+                className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+              >
+                {error}
+              </div>
+            )}
+
+            {success && (
+              <div
+                role="status"
+                className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700"
+              >
+                {success}
+              </div>
+            )}
+
+            <div className="space-y-6">
+              {/* Event Details Form */}
+              <form
+                onSubmit={handleSaveDetails}
+                className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+              >
+                <div className="mb-4 flex items-center justify-between">
+                  <h2 className="text-lg font-bold text-slate-900">Event Details &amp; Media</h2>
+                  <button
+                    type="submit"
+                    disabled={savingDetails}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                  >
+                    <Save className="h-3.5 w-3.5" />
+                    <span>{savingDetails ? 'Saving...' : 'Save Details'}</span>
+                  </button>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-700">
+                      Event Name
+                    </label>
+                    <input
+                      type="text"
+                      value={form.title}
+                      onChange={(e) => setForm({ ...form, title: e.target.value })}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-700">
+                      Category
+                    </label>
+                    <input
+                      type="text"
+                      value={form.category}
+                      onChange={(e) => setForm({ ...form, category: e.target.value })}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="mt-4">
+                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                    Description
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={form.description}
+                    onChange={(e) => setForm({ ...form, description: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    required
+                  />
+                </div>
+
+                <div className="mt-4 grid gap-4 sm:grid-cols-4">
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-700">Date</label>
+                    <input
+                      type="date"
+                      value={form.eventDate}
+                      onChange={(e) => setForm({ ...form, eventDate: e.target.value })}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-700">
+                      Start Time
+                    </label>
+                    <input
+                      type="time"
+                      value={form.startTime}
+                      onChange={(e) => setForm({ ...form, startTime: e.target.value })}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-700">
+                      End Time
+                    </label>
+                    <input
+                      type="time"
+                      value={form.endTime}
+                      onChange={(e) => setForm({ ...form, endTime: e.target.value })}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-700">Mode</label>
+                    <select
+                      value={form.mode}
+                      onChange={(e) => setForm({ ...form, mode: e.target.value })}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                    >
+                      <option value="offline">Offline</option>
+                      <option value="online">Online</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="mt-4 grid gap-4 sm:grid-cols-3">
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-700">
+                      Venue / Link
+                    </label>
+                    <input
+                      type="text"
+                      value={form.venue}
+                      onChange={(e) => setForm({ ...form, venue: e.target.value })}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-700">
+                      Organizer Name
+                    </label>
+                    <input
+                      type="text"
+                      value={form.organizerName}
+                      onChange={(e) => setForm({ ...form, organizerName: e.target.value })}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-700">
+                      Contact Email
+                    </label>
+                    <input
+                      type="email"
+                      value={form.contactEmail}
+                      onChange={(e) => setForm({ ...form, contactEmail: e.target.value })}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-700">
+                      Update Banner Image
+                    </label>
+                    {event.bannerUrl && (
+                      <img
+                        src={resolveAssetUrl(event.bannerUrl)}
+                        alt="Current banner"
+                        className="mb-2 h-24 w-full rounded-lg border border-slate-200 object-cover"
+                      />
+                    )}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      onChange={(e) => setBannerFile(e.target.files?.[0] || null)}
+                      className="block w-full text-xs text-slate-600"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-700">
+                      Update Event Logo
+                    </label>
+                    {event.logoUrl && (
+                      <img
+                        src={resolveAssetUrl(event.logoUrl)}
+                        alt="Current logo"
+                        className="mb-2 h-24 w-24 rounded-lg border border-slate-200 object-cover"
+                      />
+                    )}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      onChange={(e) => setLogoFile(e.target.files?.[0] || null)}
+                      className="block w-full text-xs text-slate-600"
+                    />
+                  </div>
+                </div>
+              </form>
+
+              {/* Ticket Categories Form */}
+              <form
+                onSubmit={handleSaveTickets}
+                className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+              >
+                <div className="mb-5 flex items-center justify-between">
+                  <h2 className="text-lg font-bold text-slate-900">
+                    Ticket Categories &amp; Capacity
+                  </h2>
+                  <button
+                    type="submit"
+                    disabled={savingTickets}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                  >
+                    <Save className="h-3.5 w-3.5" />
+                    <span>{savingTickets ? 'Saving...' : 'Save Tickets'}</span>
+                  </button>
+                </div>
+
+                <TicketCategoriesEditor
+                  maxCapacity={maxCapacity}
+                  onMaxCapacityChange={setMaxCapacity}
+                  regStartDate={regStartDate}
+                  onRegStartDateChange={setRegStartDate}
+                  regEndDate={regEndDate}
+                  onRegEndDateChange={setRegEndDate}
+                  categories={categories}
+                  onCategoriesChange={setCategories}
+                />
+              </form>
+            </div>
+          </>
+        )}
+      </main>
+    </div>
+  );
+}

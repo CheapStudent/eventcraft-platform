@@ -63,7 +63,11 @@ export default function SignupPage() {
       await signup(payload);
       navigate('/dashboard');
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to register organization.');
+      if (!err.response) {
+        setError('Cannot reach the server. Please ensure the backend is running.');
+      } else {
+        setError(err.response?.data?.message || 'Failed to register organization.');
+      }
     } finally {
       setSubmitting(false);
     }

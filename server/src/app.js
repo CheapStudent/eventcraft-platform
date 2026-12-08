@@ -3,6 +3,8 @@ import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import authRoutes from './routes/authRoutes.js';
+import dashboardRoutes from './routes/dashboardRoutes.js';
+import eventRoutes from './routes/eventRoutes.js';
 import { UPLOADS_DIR } from './middleware/uploadMiddleware.js';
 import { errorHandler, notFoundHandler } from './middleware/errorMiddleware.js';
 
@@ -34,6 +36,8 @@ app.get('/api/health', (_req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/events', eventRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

@@ -30,7 +30,11 @@ export default function LoginPage() {
       await login({ email: email.trim(), password });
       navigate('/dashboard');
     } catch (err) {
-      setError(err.response?.data?.message || 'Unable to sign in. Please try again.');
+      if (!err.response) {
+        setError('Cannot reach the server. Please ensure the backend is running.');
+      } else {
+        setError(err.response?.data?.message || 'Unable to sign in. Please try again.');
+      }
     } finally {
       setSubmitting(false);
     }

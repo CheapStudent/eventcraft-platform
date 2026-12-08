@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 const phoneRegex = /^[+]?[\d\s()-]{7,20}$/;
+const timeRegex = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 export const signupSchema = z.object({
   name: z
@@ -39,6 +40,116 @@ export const loginSchema = z.object({
     .string({ required_error: 'Password is required' })
     .min(1, 'Password is required'),
 });
+
+const baseEventFields = {
+  title: z
+    .string({ required_error: 'Event name is required' })
+    .trim()
+    .min(3, 'Event name must be at least 3 characters')
+    .max(160, 'Event name cannot exceed 160 characters'),
+  description: z
+    .string({ required_error: 'Event description is required' })
+    .trim()
+    .min(10, 'Description must be at least 10 characters')
+    .max(5000, 'Description cannot exceed 5000 characters'),
+  category: z
+    .string({ required_error: 'Category is required' })
+    .trim()
+    .min(2, 'Category is required')
+    .max(60, 'Category cannot exceed 60 characters'),
+  eventDate: z.coerce.date({
+    required_error: 'Event date is required',
+    invalid_type_error: 'Please provide a valid event date',
+  }),
+  startTime: z
+    .string({ required_error: 'Start time is required' })
+    .regex(timeRegex, 'Start time must be in HH:MM (24-hour) format'),
+  endTime: z
+    .string({ required_error: 'End time is required' })
+    .regex(timeRegex, 'End time must be in HH:MM (24-hour) format'),
+  mode: z.enum(['online', 'offline']).default('offline'),
+  venue: z
+    .string({ required_error: 'Venue or meeting location is required' })
+    .trim()
+    .min(2, 'Venue or location is required')
+    .max(300, 'Venue cannot exceed 300 characters'),
+  organizerName: z
+    .string({ required_error: 'Organizer name is required' })
+    .trim()
+    .min(2, 'Organizer name is required')
+    .max(120, 'Organizer name cannot exceed 120 characters'),
+  contactEmail: z
+    .string({ required_error: 'Contact email is required' })
+    .trim()
+    .toLowerCase()
+    .email('Please provide a valid contact email'),
+  contactPhone: z
+    .string()
+    .trim()
+    .refine((val) => val === '' || phoneRegex.test(val), 'Please provide a valid contact phone')
+    .optional()
+    .default(''),
+};
+
+export const createEventSchema = z
+  .object(baseEventFields)
+  .refine((data) => data.endTime > data.startTime, {
+    message: 'End time must be after start time',
+    path: ['endTime'],
+  });
+
+export const updateEventSchema = z
+  .object(baseEventFields)
+  .partial()
+  .refine(
+    (data) => {
+      if (data.startTime && data.endTime) {
+        return data.endTime > data.startTime;
+      }
+      return true;
+    },
+    {
+      message: 'End time must be after start time',
+      path: ['endTime'],
+    }
+  );
+
+export const ticketCategoryInputSchema = z.object({
+  _id: z.string().optional(),
+  name: z
+    .string({ required_error: 'Ticket category name is required' })
+    .trim()
+    .min(1, 'Ticket category name is required')
+    .max(80, 'Ticket category name cannot exceed 80 characters'),
+  description: z.string().trim().max(300).optional().default(''),
+  quantity: z.coerce
+    .number({ invalid_type_error: 'Quantity must be a number' })
+    .int('Quantity must be a whole number')
+    .min(1, 'Quantity must be at least 1'),
+});
+
+export const ticketsConfigSchema = z
+  .object({
+    maxCapacity: z.coerce
+      .number({ required_error: 'Maximum capacity is required' })
+      .int('Maximum capacity must be a whole number')
+      .min(1, 'Maximum capacity must be at least 1'),
+    regStartDate: z.coerce.date({
+      required_error: 'Registration start date is required',
+      invalid_type_error: 'Invalid registration start date',
+    }),
+    regEndDate: z.coerce.date({
+      required_error: 'Registration end date is required',
+      invalid_type_error: 'Invalid registration end date',
+    }),
+    categories: z
+      .array(ticketCategoryInputSchema)
+      .min(1, 'Add at least one ticket category'),
+  })
+  .refine((data) => data.regEndDate > data.regStartDate, {
+    message: 'Registration end date must be after registration start date',
+    path: ['regEndDate'],
+  });
 
 /** Convert Zod validation issues into a { field: message } map and summary string. */
 export function formatZodError(error) {

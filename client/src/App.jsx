@@ -4,6 +4,8 @@ import ProtectedRoute from './components/common/ProtectedRoute';
 import LoginPage from './pages/auth/LoginPage';
 import SignupPage from './pages/auth/SignupPage';
 import DashboardPage from './pages/dashboard/DashboardPage';
+import CreateEventPage from './pages/dashboard/CreateEventPage';
+import EventEditPage from './pages/dashboard/EventEditPage';
 
 export default function App() {
   return (
@@ -15,6 +17,8 @@ export default function App() {
 
           <Route element={<ProtectedRoute />}>
             <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/dashboard/events/new" element={<CreateEventPage />} />
+            <Route path="/dashboard/events/:id/edit" element={<EventEditPage />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/dashboard" replace />} />

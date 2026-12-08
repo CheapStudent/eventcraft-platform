@@ -1,0 +1,218 @@
+import Event from '../models/Event.js';
+import TicketCategory from '../models/TicketCategory.js';
+import { toPublicUploadPath } from '../middleware/uploadMiddleware.js';
+import {
+  buildDefaultFormSchema,
+  buildDefaultLandingConfig,
+  generateUniqueSlug,
+} from '../utils/eventUtils.js';
+import {
+  createEventSchema,
+  formatZodError,
+  ticketsConfigSchema,
+  updateEventSchema,
+} from '../utils/validators.js';
+
+function extractMediaPaths(req) {
+  const bannerFile = req.files?.banner?.[0];
+  const logoFile = req.files?.logo?.[0];
+  return {
+    bannerUrl: bannerFile ? toPublicUploadPath(bannerFile.filename) : undefined,
+    logoUrl: logoFile ? toPublicUploadPath(logoFile.filename) : undefined,
+  };
+}
+
+/**
+ * POST /api/events
+ * Create a new draft event for the authenticated organization.
+ */
+export async function createEvent(req, res, next) {
+  try {
+    const parsed = createEventSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json(formatZodError(parsed.error));
+    }
+
+    const data = parsed.data;
+    const media = extractMediaPaths(req);
+    const slug = await generateUniqueSlug(data.title, Event);
+
+    const bannerUrl = media.bannerUrl ?? (req.body.bannerUrl || '');
+    const logoUrl = media.logoUrl ?? (req.body.logoUrl || '');
+
+    const event = await Event.create({
+      ...data,
+      organizationId: req.orgId,
+      slug,
+      bannerUrl,
+      logoUrl,
+      status: 'draft',
+      landingConfig: buildDefaultLandingConfig({
+        title: data.title,
+        description: data.description,
+        bannerUrl,
+        venue: data.venue,
+        mode: data.mode,
+        organizerName: data.organizerName,
+        contactEmail: data.contactEmail,
+        contactPhone: data.contactPhone,
+      }),
+      formSchema: buildDefaultFormSchema(),
+    });
+
+    return res.status(201).json({
+      message: 'Event created successfully.',
+      event,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+/**
+ * GET /api/events/:id
+ * Fetch a single event owned by the organization along with its ticket categories.
+ */
+export async function getEventById(req, res, next) {
+  try {
+    const ticketCategories = await TicketCategory.find({ eventId: req.event._id })
+      .sort({ createdAt: 1 })
+      .lean();
+
+    return res.status(200).json({
+      event: req.event,
+      ticketCategories,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+/**
+ * PATCH /api/events/:id
+ * Update basic details and optional media of an organization-owned event.
+ */
+export async function updateEvent(req, res, next) {
+  try {
+    const parsed = updateEventSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json(formatZodError(parsed.error));
+    }
+
+    const updates = { ...parsed.data };
+    const media = extractMediaPaths(req);
+    if (media.bannerUrl) updates.bannerUrl = media.bannerUrl;
+    if (media.logoUrl) updates.logoUrl = media.logoUrl;
+
+    // Validate combined startTime & endTime if only one was modified
+    const effectiveStart = updates.startTime ?? req.event.startTime;
+    const effectiveEnd = updates.endTime ?? req.event.endTime;
+    if (effectiveEnd <= effectiveStart) {
+      return res.status(400).json({
+        message: 'End time must be after start time',
+        fieldErrors: { endTime: 'End time must be after start time' },
+      });
+    }
+
+    Object.assign(req.event, updates);
+    await req.event.save();
+
+    return res.status(200).json({
+      message: 'Event updated successfully.',
+      event: req.event,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+/**
+ * PUT /api/events/:id/tickets
+ * Configure event maxCapacity, registration dates, and ticket categories.
+ */
+export async function updateEventTickets(req, res, next) {
+  try {
+    const parsed = ticketsConfigSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json(formatZodError(parsed.error));
+    }
+
+    const { maxCapacity, regStartDate, regEndDate, categories } = parsed.data;
+    const existingCategories = await TicketCategory.find({ eventId: req.event._id });
+    const existingMap = new Map(existingCategories.map((c) => [String(c._id), c]));
+
+    const totalBooked = existingCategories.reduce((sum, c) => sum + c.bookedCount, 0);
+    if (maxCapacity < totalBooked) {
+      return res.status(400).json({
+        message: `Maximum capacity (${maxCapacity}) cannot be less than already booked seats (${totalBooked}).`,
+      });
+    }
+
+    const retainedIds = new Set();
+    for (const cat of categories) {
+      if (cat._id && existingMap.has(cat._id)) {
+        const existing = existingMap.get(cat._id);
+        if (cat.quantity < existing.bookedCount) {
+          return res.status(400).json({
+            message: `Category "${cat.name}" quantity (${cat.quantity}) cannot be less than already booked seats (${existing.bookedCount}).`,
+          });
+        }
+        retainedIds.add(cat._id);
+      }
+    }
+
+    // Prevent deleting a category that already has registrations
+    for (const existing of existingCategories) {
+      const idStr = String(existing._id);
+      if (!retainedIds.has(idStr) && existing.bookedCount > 0) {
+        return res.status(400).json({
+          message: `Cannot remove "${existing.name}" because ${existing.bookedCount} registration(s) already use it.`,
+        });
+      }
+    }
+
+    // Remove unused unbooked categories
+    const idsToDelete = existingCategories
+      .filter((c) => !retainedIds.has(String(c._id)))
+      .map((c) => c._id);
+
+    if (idsToDelete.length > 0) {
+      await TicketCategory.deleteMany({ _id: { $in: idsToDelete }, eventId: req.event._id });
+    }
+
+    // Upsert categories in input order
+    const savedCategories = [];
+    for (const cat of categories) {
+      if (cat._id && existingMap.has(cat._id)) {
+        const doc = existingMap.get(cat._id);
+        doc.name = cat.name;
+        doc.description = cat.description || '';
+        doc.quantity = cat.quantity;
+        await doc.save();
+        savedCategories.push(doc);
+      } else {
+        const created = await TicketCategory.create({
+          eventId: req.event._id,
+          name: cat.name,
+          description: cat.description || '',
+          quantity: cat.quantity,
+          bookedCount: 0,
+        });
+        savedCategories.push(created);
+      }
+    }
+
+    req.event.maxCapacity = maxCapacity;
+    req.event.regStartDate = regStartDate;
+    req.event.regEndDate = regEndDate;
+    await req.event.save();
+
+    return res.status(200).json({
+      message: 'Ticket configuration saved successfully.',
+      event: req.event,
+      ticketCategories: savedCategories,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
