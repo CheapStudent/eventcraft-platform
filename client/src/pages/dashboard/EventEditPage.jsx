@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Save } from 'lucide-react';
 import Navbar from '../../components/common/Navbar';
+import Toast from '../../components/common/Toast';
 import EventWorkspaceHeader from '../../components/dashboard/EventWorkspaceHeader';
 import TicketCategoriesEditor from '../../components/dashboard/TicketCategoriesEditor';
 import api, { resolveAssetUrl } from '../../api/axios';
@@ -30,8 +31,15 @@ export default function EventEditPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [toast, setToast] = useState(null);
   const [savingDetails, setSavingDetails] = useState(false);
   const [savingTickets, setSavingTickets] = useState(false);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 3500);
+    return () => clearTimeout(timer);
+  }, [toast]);
 
   useEffect(() => {
     let active = true;
@@ -100,8 +108,11 @@ export default function EventEditPage() {
       setBannerFile(null);
       setLogoFile(null);
       setSuccess('Event details updated successfully.');
+      setToast({ type: 'success', message: 'Event details saved successfully!' });
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to update event details.');
+      const msg = err.response?.data?.message || 'Failed to update event details.';
+      setError(msg);
+      setToast({ type: 'error', message: msg });
     } finally {
       setSavingDetails(false);
     }
@@ -128,8 +139,11 @@ export default function EventEditPage() {
       setEvent(res.data.event);
       setCategories(res.data.ticketCategories);
       setSuccess('Ticket categories & capacity saved.');
+      setToast({ type: 'success', message: 'Ticket categories & capacity saved!' });
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to save ticket categories.');
+      const msg = err.response?.data?.message || 'Failed to save ticket categories.';
+      setError(msg);
+      setToast({ type: 'error', message: msg });
     } finally {
       setSavingTickets(false);
     }
@@ -387,6 +401,7 @@ export default function EventEditPage() {
           </>
         )}
       </main>
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </div>
   );
 }
