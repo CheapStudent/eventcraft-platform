@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import api from '../api/axios';
@@ -89,7 +89,7 @@ describe('Phase 2 Dashboard & Create Event UI', () => {
     expect(screen.getByText('Rahul Sharma')).toBeInTheDocument();
   });
 
-  it('renders Create Event step 1 wizard', async () => {
+  it('renders Create Event step 1 wizard and shows all required field errors on Next', async () => {
     render(
       <AuthProvider>
         <MemoryRouter>
@@ -102,6 +102,11 @@ describe('Phase 2 Dashboard & Create Event UI', () => {
       expect(screen.getByRole('heading', { name: /create new event/i })).toBeInTheDocument();
     });
     expect(screen.getByLabelText(/event name/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /next step/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /next step/i }));
+
+    expect(screen.getByText('Event name is required.')).toBeInTheDocument();
+    expect(screen.getByText('Event description is required.')).toBeInTheDocument();
+    expect(screen.getByText('Venue or location is required.')).toBeInTheDocument();
   });
 });

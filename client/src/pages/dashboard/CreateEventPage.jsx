@@ -17,6 +17,8 @@ const CATEGORIES = [
   'Other',
 ];
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 function defaultDateTimeLocal(daysOffset = 0, hour = '09:00') {
   const d = new Date(Date.now() + daysOffset * 24 * 60 * 60 * 1000);
   const yyyy = d.getFullYear();
@@ -25,12 +27,21 @@ function defaultDateTimeLocal(daysOffset = 0, hour = '09:00') {
   return `${yyyy}-${mm}-${dd}T${hour}`;
 }
 
+function inputClass(hasError) {
+  return `w-full rounded-lg border px-3 py-2 text-sm outline-none transition focus:ring-2 ${
+    hasError
+      ? 'border-red-400 bg-red-50/30 focus:border-red-500 focus:ring-red-500/20'
+      : 'border-slate-300 focus:border-blue-500 focus:ring-blue-500/20'
+  }`;
+}
+
 export default function CreateEventPage() {
   const { organization } = useAuth();
   const navigate = useNavigate();
 
   const [step, setStep] = useState(1);
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
 
   const [form, setForm] = useState({
@@ -63,6 +74,13 @@ export default function CreateEventPage() {
   function handleChange(e) {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
+    if (fieldErrors[name]) {
+      setFieldErrors((prev) => {
+        const next = { ...prev };
+        delete next[name];
+        return next;
+      });
+    }
   }
 
   function handleFileChange(e, type) {
@@ -78,48 +96,109 @@ export default function CreateEventPage() {
   }
 
   function validateStep(currentStep) {
+    const errors = {};
+
     if (currentStep === 1) {
-      if (form.title.trim().length < 3) return 'Event name must be at least 3 characters.';
-      if (form.description.trim().length < 10)
-        return 'Description must be at least 10 characters.';
-      if (!form.eventDate) return 'Event date is required.';
-      if (form.endTime <= form.startTime) return 'End time must be after start time.';
-      if (form.venue.trim().length < 2) return 'Venue or meeting link is required.';
+      const title = form.title.trim();
+      const description = form.description.trim();
+      const venue = form.venue.trim();
+
+      if (!title) {
+        errors.title = 'Event name is required.';
+      } else if (title.length < 3) {
+        errors.title = 'Event name must be at least 3 characters.';
+      }
+
+      if (!form.category) {
+        errors.category = 'Category is required.';
+      }
+
+      if (!description) {
+        errors.description = 'Event description is required.';
+      } else if (description.length < 10) {
+        errors.description = 'Description must be at least 10 characters.';
+      }
+
+      if (!form.eventDate) {
+        errors.eventDate = 'Event date is required.';
+      }
+
+      if (!form.startTime) {
+        errors.startTime = 'Start time is required.';
+      }
+
+      if (!form.endTime) {
+        errors.endTime = 'End time is required.';
+      } else if (form.startTime && form.endTime <= form.startTime) {
+        errors.endTime = 'End time must be after start time.';
+      }
+
+      if (!venue) {
+        errors.venue =
+          form.mode === 'online'
+            ? 'Meeting link or platform is required.'
+            : 'Venue or location is required.';
+      } else if (venue.length < 2) {
+        errors.venue = 'Venue must be at least 2 characters.';
+      }
     }
+
     if (currentStep === 2) {
-      if (form.organizerName.trim().length < 2) return 'Organizer name is required.';
-      if (!form.contactEmail.trim()) return 'Contact email is required.';
+      if (!form.organizerName.trim()) {
+        errors.organizerName = 'Organizer name is required.';
+      } else if (form.organizerName.trim().length < 2) {
+        errors.organizerName = 'Organizer name must be at least 2 characters.';
+      }
+
+      if (!form.contactEmail.trim()) {
+        errors.contactEmail = 'Contact email is required.';
+      } else if (!EMAIL_REGEX.test(form.contactEmail.trim())) {
+        errors.contactEmail = 'Please provide a valid contact email.';
+      }
     }
+
     if (currentStep === 3) {
-      if (Number(maxCapacity) < 1) return 'Maximum capacity must be at least 1.';
-      if (!regStartDate || !regEndDate || new Date(regEndDate) <= new Date(regStartDate)) {
-        return 'Registration close date must be after registration open date.';
+      if (!maxCapacity || Number(maxCapacity) < 1) {
+        errors.maxCapacity = 'Maximum capacity must be at least 1.';
+      }
+      if (!regStartDate) {
+        errors.regStartDate = 'Registration start date is required.';
+      }
+      if (!regEndDate) {
+        errors.regEndDate = 'Registration close date is required.';
+      } else if (regStartDate && new Date(regEndDate) <= new Date(regStartDate)) {
+        errors.regEndDate = 'Registration close date must be after open date.';
       }
       if (ticketCategories.some((c) => !c.name.trim() || Number(c.quantity) < 1)) {
-        return 'Every ticket category needs a name and quantity >= 1.';
+        errors.categories = 'Every ticket category needs a name and quantity of at least 1.';
       }
     }
-    return '';
+
+    return errors;
   }
 
   function handleNext() {
-    const msg = validateStep(step);
-    if (msg) {
-      setError(msg);
+    const errors = validateStep(step);
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      setError('Please fill in all required fields highlighted below.');
       return;
     }
+    setFieldErrors({});
     setError('');
     setStep((s) => s + 1);
   }
 
   async function handleSubmit(e) {
     e.preventDefault();
-    const msg = validateStep(3);
-    if (msg) {
-      setError(msg);
+    const errors = validateStep(3);
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      setError(Object.values(errors)[0] || 'Please fill in all required fields.');
       return;
     }
 
+    setFieldErrors({});
     setError('');
     setSubmitting(true);
 
@@ -147,6 +226,9 @@ export default function CreateEventPage() {
 
       navigate(`/dashboard/events/${createdEvent._id}/edit`);
     } catch (err) {
+      if (err.response?.data?.fieldErrors) {
+        setFieldErrors(err.response.data.fieldErrors);
+      }
       setError(err.response?.data?.message || 'Could not create event. Please review inputs.');
     } finally {
       setSubmitting(false);
@@ -175,7 +257,8 @@ export default function CreateEventPage() {
         <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
           <h1 className="text-2xl font-bold text-slate-900">Create New Event</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Follow the 3 quick steps to set up your event and ticket limits.
+            Follow the 3 quick steps to set up your event and ticket limits. Fields marked{' '}
+            <span className="text-red-500">*</span> are required.
           </p>
 
           {/* Step Progress Bar */}
@@ -221,13 +304,13 @@ export default function CreateEventPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+          <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-5">
             {step === 1 && (
               <>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <label htmlFor="ev-title" className="mb-1.5 block text-sm font-medium text-slate-700">
-                      Event Name *
+                      Event Name <span className="text-red-500">*</span>
                     </label>
                     <input
                       id="ev-title"
@@ -236,9 +319,12 @@ export default function CreateEventPage() {
                       value={form.title}
                       onChange={handleChange}
                       placeholder="TechFest 2027"
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                      className={inputClass(fieldErrors.title)}
                       required
                     />
+                    {fieldErrors.title && (
+                      <p className="mt-1 text-xs font-medium text-red-600">{fieldErrors.title}</p>
+                    )}
                   </div>
 
                   <div>
@@ -246,14 +332,14 @@ export default function CreateEventPage() {
                       htmlFor="ev-category"
                       className="mb-1.5 block text-sm font-medium text-slate-700"
                     >
-                      Category *
+                      Category <span className="text-red-500">*</span>
                     </label>
                     <select
                       id="ev-category"
                       name="category"
                       value={form.category}
                       onChange={handleChange}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500"
+                      className={inputClass(fieldErrors.category)}
                     >
                       {CATEGORIES.map((cat) => (
                         <option key={cat} value={cat}>
@@ -261,6 +347,11 @@ export default function CreateEventPage() {
                         </option>
                       ))}
                     </select>
+                    {fieldErrors.category && (
+                      <p className="mt-1 text-xs font-medium text-red-600">
+                        {fieldErrors.category}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -269,7 +360,7 @@ export default function CreateEventPage() {
                     htmlFor="ev-description"
                     className="mb-1.5 block text-sm font-medium text-slate-700"
                   >
-                    Description *
+                    Description <span className="text-red-500">*</span>
                   </label>
                   <textarea
                     id="ev-description"
@@ -278,15 +369,20 @@ export default function CreateEventPage() {
                     value={form.description}
                     onChange={handleChange}
                     placeholder="What is this event about?"
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                    className={inputClass(fieldErrors.description)}
                     required
                   />
+                  {fieldErrors.description && (
+                    <p className="mt-1 text-xs font-medium text-red-600">
+                      {fieldErrors.description}
+                    </p>
+                  )}
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-3">
                   <div>
                     <label htmlFor="ev-date" className="mb-1.5 block text-sm font-medium text-slate-700">
-                      Event Date *
+                      Event Date <span className="text-red-500">*</span>
                     </label>
                     <input
                       id="ev-date"
@@ -294,13 +390,18 @@ export default function CreateEventPage() {
                       type="date"
                       value={form.eventDate}
                       onChange={handleChange}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
+                      className={inputClass(fieldErrors.eventDate)}
                       required
                     />
+                    {fieldErrors.eventDate && (
+                      <p className="mt-1 text-xs font-medium text-red-600">
+                        {fieldErrors.eventDate}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <label htmlFor="ev-start" className="mb-1.5 block text-sm font-medium text-slate-700">
-                      Start Time *
+                      Start Time <span className="text-red-500">*</span>
                     </label>
                     <input
                       id="ev-start"
@@ -308,13 +409,18 @@ export default function CreateEventPage() {
                       type="time"
                       value={form.startTime}
                       onChange={handleChange}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
+                      className={inputClass(fieldErrors.startTime)}
                       required
                     />
+                    {fieldErrors.startTime && (
+                      <p className="mt-1 text-xs font-medium text-red-600">
+                        {fieldErrors.startTime}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <label htmlFor="ev-end" className="mb-1.5 block text-sm font-medium text-slate-700">
-                      End Time *
+                      End Time <span className="text-red-500">*</span>
                     </label>
                     <input
                       id="ev-end"
@@ -322,23 +428,26 @@ export default function CreateEventPage() {
                       type="time"
                       value={form.endTime}
                       onChange={handleChange}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
+                      className={inputClass(fieldErrors.endTime)}
                       required
                     />
+                    {fieldErrors.endTime && (
+                      <p className="mt-1 text-xs font-medium text-red-600">{fieldErrors.endTime}</p>
+                    )}
                   </div>
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-3">
                   <div>
                     <label htmlFor="ev-mode" className="mb-1.5 block text-sm font-medium text-slate-700">
-                      Event Mode *
+                      Event Mode <span className="text-red-500">*</span>
                     </label>
                     <select
                       id="ev-mode"
                       name="mode"
                       value={form.mode}
                       onChange={handleChange}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500"
+                      className={inputClass(false)}
                     >
                       <option value="offline">Offline (In-Person)</option>
                       <option value="online">Online (Virtual)</option>
@@ -347,7 +456,8 @@ export default function CreateEventPage() {
 
                   <div className="sm:col-span-2">
                     <label htmlFor="ev-venue" className="mb-1.5 block text-sm font-medium text-slate-700">
-                      {form.mode === 'online' ? 'Meeting Link / Platform *' : 'Venue / Location *'}
+                      {form.mode === 'online' ? 'Meeting Link / Platform' : 'Venue / Location'}{' '}
+                      <span className="text-red-500">*</span>
                     </label>
                     <input
                       id="ev-venue"
@@ -360,9 +470,12 @@ export default function CreateEventPage() {
                           ? 'Zoom / Google Meet link (shared on confirmation)'
                           : 'Main Auditorium, Delhi'
                       }
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
+                      className={inputClass(fieldErrors.venue)}
                       required
                     />
+                    {fieldErrors.venue && (
+                      <p className="mt-1 text-xs font-medium text-red-600">{fieldErrors.venue}</p>
+                    )}
                   </div>
                 </div>
               </>
@@ -376,7 +489,7 @@ export default function CreateEventPage() {
                       htmlFor="ev-org-name"
                       className="mb-1.5 block text-sm font-medium text-slate-700"
                     >
-                      Organizer Name *
+                      Organizer Name <span className="text-red-500">*</span>
                     </label>
                     <input
                       id="ev-org-name"
@@ -384,9 +497,14 @@ export default function CreateEventPage() {
                       type="text"
                       value={form.organizerName}
                       onChange={handleChange}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
+                      className={inputClass(fieldErrors.organizerName)}
                       required
                     />
+                    {fieldErrors.organizerName && (
+                      <p className="mt-1 text-xs font-medium text-red-600">
+                        {fieldErrors.organizerName}
+                      </p>
+                    )}
                   </div>
 
                   <div>
@@ -394,7 +512,7 @@ export default function CreateEventPage() {
                       htmlFor="ev-contact-email"
                       className="mb-1.5 block text-sm font-medium text-slate-700"
                     >
-                      Contact Email *
+                      Contact Email <span className="text-red-500">*</span>
                     </label>
                     <input
                       id="ev-contact-email"
@@ -402,9 +520,14 @@ export default function CreateEventPage() {
                       type="email"
                       value={form.contactEmail}
                       onChange={handleChange}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
+                      className={inputClass(fieldErrors.contactEmail)}
                       required
                     />
+                    {fieldErrors.contactEmail && (
+                      <p className="mt-1 text-xs font-medium text-red-600">
+                        {fieldErrors.contactEmail}
+                      </p>
+                    )}
                   </div>
 
                   <div>
@@ -420,7 +543,7 @@ export default function CreateEventPage() {
                       type="tel"
                       value={form.contactPhone}
                       onChange={handleChange}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
+                      className={inputClass(false)}
                     />
                   </div>
                 </div>
@@ -496,6 +619,7 @@ export default function CreateEventPage() {
                   type="button"
                   onClick={() => {
                     setError('');
+                    setFieldErrors({});
                     setStep((s) => s - 1);
                   }}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
