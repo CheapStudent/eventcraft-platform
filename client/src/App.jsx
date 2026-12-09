@@ -7,6 +7,7 @@ import DashboardPage from './pages/dashboard/DashboardPage';
 import CreateEventPage from './pages/dashboard/CreateEventPage';
 import EventEditPage from './pages/dashboard/EventEditPage';
 import LandingBuilderPage from './pages/dashboard/LandingBuilderPage';
+import FormBuilderPage from './pages/dashboard/FormBuilderPage';
 
 export default function App() {
   return (
@@ -21,6 +22,7 @@ export default function App() {
             <Route path="/dashboard/events/new" element={<CreateEventPage />} />
             <Route path="/dashboard/events/:id/edit" element={<EventEditPage />} />
             <Route path="/dashboard/events/:id/landing-builder" element={<LandingBuilderPage />} />
+            <Route path="/dashboard/events/:id/form-builder" element={<FormBuilderPage />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/dashboard" replace />} />

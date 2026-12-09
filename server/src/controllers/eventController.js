@@ -12,6 +12,7 @@ import {
   landingConfigSchema,
   ticketsConfigSchema,
   updateEventSchema,
+  updateFormSchema,
 } from '../utils/validators.js';
 
 function extractMediaPaths(req) {
@@ -237,6 +238,42 @@ export async function updateLandingConfig(req, res, next) {
 
     return res.status(200).json({
       message: 'Landing page saved successfully.',
+      event: req.event,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+/**
+ * PATCH /api/events/:id/form
+ * Save customized dynamic registration form fields for an event.
+ */
+export async function updateFormSchemaHandler(req, res, next) {
+  try {
+    const parsed = updateFormSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json(formatZodError(parsed.error));
+    }
+
+    const seenIds = new Set();
+    for (const field of parsed.data.fields) {
+      if (seenIds.has(field.id)) {
+        return res.status(400).json({
+          message: `Duplicate field id "${field.id}" is not allowed.`,
+        });
+      }
+      seenIds.add(field.id);
+    }
+
+    req.event.formSchema = parsed.data.fields;
+    if (typeof req.event.markModified === 'function') {
+      req.event.markModified('formSchema');
+    }
+    await req.event.save();
+
+    return res.status(200).json({
+      message: 'Registration form saved successfully.',
       event: req.event,
     });
   } catch (err) {

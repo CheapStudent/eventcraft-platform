@@ -4,6 +4,7 @@ import {
   getEventById,
   updateEvent,
   updateEventTickets,
+  updateFormSchemaHandler,
   updateLandingConfig,
 } from '../controllers/eventController.js';
 import { verifyEventOwnership, verifyOrgAuth } from '../middleware/authMiddleware.js';
@@ -23,5 +24,6 @@ router.get('/:id', verifyEventOwnership, getEventById);
 router.patch('/:id', verifyEventOwnership, eventMediaUpload, updateEvent);
 router.put('/:id/tickets', verifyEventOwnership, updateEventTickets);
 router.patch('/:id/landing', verifyEventOwnership, updateLandingConfig);
+router.patch('/:id/form', verifyEventOwnership, updateFormSchemaHandler);
 
 export default router;

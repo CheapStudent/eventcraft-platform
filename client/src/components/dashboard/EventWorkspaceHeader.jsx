@@ -24,8 +24,7 @@ export default function EventWorkspaceHeader({ event }) {
       label: 'Form Builder',
       to: `/dashboard/events/${id}/form-builder`,
       icon: FileText,
-      ready: false,
-      phase: 'Phase 4',
+      ready: true,
     },
     {
       label: 'Manage',

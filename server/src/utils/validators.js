@@ -187,6 +187,60 @@ export const landingConfigSchema = z.object({
   sections: z.array(landingSectionSchema).max(15),
 });
 
+export const FORM_FIELD_TYPES = [
+  'short_text',
+  'long_text',
+  'email',
+  'phone',
+  'number',
+  'dropdown',
+  'radio',
+  'checkbox',
+  'date',
+];
+
+const OPTION_FIELD_TYPES = new Set(['dropdown', 'radio', 'checkbox']);
+
+export const formFieldInputSchema = z
+  .object({
+    id: z.string().trim().min(1, 'Field ID is required'),
+    label: z
+      .string({ required_error: 'Field label is required' })
+      .trim()
+      .min(1, 'Field label is required')
+      .max(120, 'Field label cannot exceed 120 characters'),
+    type: z.enum([
+      'short_text',
+      'long_text',
+      'email',
+      'phone',
+      'number',
+      'dropdown',
+      'radio',
+      'checkbox',
+      'date',
+    ]),
+    required: z.boolean().default(false),
+    placeholder: z.string().trim().max(160).optional().default(''),
+    options: z.array(z.string().trim().min(1)).optional().default([]),
+  })
+  .superRefine((field, ctx) => {
+    if (OPTION_FIELD_TYPES.has(field.type) && field.options.length < 1) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `"${field.label}" (${field.type}) requires at least one option`,
+        path: ['options'],
+      });
+    }
+  });
+
+export const updateFormSchema = z.object({
+  fields: z
+    .array(formFieldInputSchema)
+    .min(1, 'Registration form must contain at least one field')
+    .max(40, 'Maximum 40 fields allowed per form'),
+});
+
 /** Convert Zod validation issues into a { field: message } map and summary string. */
 export function formatZodError(error) {
   const fieldErrors = {};
