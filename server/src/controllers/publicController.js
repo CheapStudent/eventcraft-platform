@@ -148,8 +148,11 @@ export async function registerForPublicEvent(req, res, next) {
 
     const qrCodeDataUrl = await generateTicketQRCode({
       registrationCode,
-      eventSlug: event.slug,
+      eventName: event.title,
       ticketCategoryName: updatedCategory.name,
+      participantName: registration.participantName,
+      participantEmail: registration.participantEmail,
+      participantPhone: registration.participantPhone,
     });
 
     const emailStatus = await sendRegistrationConfirmationEmail({

@@ -1,21 +1,36 @@
 import QRCode from 'qrcode';
 
 /**
- * Generate a PNG data URL QR code encoding registration verification data.
+ * Build a clean, human-readable digital ticket text encoded inside the QR code
+ * so any mobile camera or QR scanner displays full visitor & ticket details offline.
  */
-export async function generateTicketQRCode({
+export function buildTicketQRText({
   registrationCode,
-  eventSlug,
+  eventName,
   ticketCategoryName,
+  participantName,
+  participantEmail,
+  participantPhone,
 }) {
-  const payload = JSON.stringify({
-    code: registrationCode,
-    event: eventSlug,
-    ticket: ticketCategoryName,
-  });
+  return [
+    'EventCraft Ticket',
+    `Ticket ID: ${registrationCode || 'N/A'}`,
+    `Event: ${eventName || 'Event'}`,
+    `Ticket Type: ${ticketCategoryName || 'General'}`,
+    `Name: ${participantName || 'Participant'}`,
+    `Email: ${participantEmail || 'N/A'}`,
+    `Mobile: ${participantPhone || 'N/A'}`,
+  ].join('\n');
+}
+
+/**
+ * Generate a PNG data URL QR code encoding visitor & ticket verification details.
+ */
+export async function generateTicketQRCode(details) {
+  const payload = buildTicketQRText(details);
 
   return QRCode.toDataURL(payload, {
-    width: 240,
+    width: 260,
     margin: 2,
     color: {
       dark: '#0f172a',

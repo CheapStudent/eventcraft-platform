@@ -120,9 +120,12 @@ export function extractParticipantSummary(formSchema = [], sanitizedResponses = 
     if (!val || Array.isArray(val)) continue;
     const labelLower = (field.label || '').toLowerCase();
 
-    if (!participantEmail && field.type === 'email') {
+    if (!participantEmail && (field.type === 'email' || labelLower.includes('email'))) {
       participantEmail = String(val).trim().toLowerCase();
-    } else if (!participantPhone && field.type === 'phone') {
+    } else if (
+      !participantPhone &&
+      (field.type === 'phone' || labelLower.includes('phone') || labelLower.includes('mobile'))
+    ) {
       participantPhone = String(val).trim();
     } else if (
       !participantName &&

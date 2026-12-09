@@ -9,6 +9,7 @@ import Registration from '../src/models/Registration.js';
 import { hashPassword, signAdminToken, signOrgToken } from '../src/utils/authUtils.js';
 import {
   aggregateRegistrationsByDay,
+  buildTicketQRText,
   generateTicketQRCode,
 } from '../src/utils/qrAndChartUtils.js';
 
@@ -22,12 +23,25 @@ afterEach(() => {
 });
 
 describe('Unit: QR Code & Timeline Chart Helpers', () => {
-  it('generates PNG QR code data URL for a registration', async () => {
-    const url = await generateTicketQRCode({
+  it('formats visitor and ticket details cleanly for QR payload and generates PNG data URL', async () => {
+    const details = {
       registrationCode: 'REG-1234ABCD',
-      eventSlug: 'techfest',
+      eventName: 'TechFest 2027',
       ticketCategoryName: 'VIP Pass',
-    });
+      participantName: 'Rahul Sharma',
+      participantEmail: 'rahul@example.com',
+      participantPhone: '+91 9876543210',
+    };
+
+    const text = buildTicketQRText(details);
+    expect(text).toContain('Ticket ID: REG-1234ABCD');
+    expect(text).toContain('Event: TechFest 2027');
+    expect(text).toContain('Ticket Type: VIP Pass');
+    expect(text).toContain('Name: Rahul Sharma');
+    expect(text).toContain('Email: rahul@example.com');
+    expect(text).toContain('Mobile: +91 9876543210');
+
+    const url = await generateTicketQRCode(details);
     expect(url).toMatch(/^data:image\/png;base64,/);
   });
 
