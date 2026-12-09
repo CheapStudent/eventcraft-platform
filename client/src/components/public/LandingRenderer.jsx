@@ -12,13 +12,13 @@ import {
 } from 'lucide-react';
 import { resolveAssetUrl } from '../../api/axios';
 
-function renderSectionBody(section, primaryColor) {
+function renderSectionBody(section, primaryColor, forceMobile) {
   const data = section.data || {};
 
   switch (section.type) {
     case 'about':
       return (
-        <p className="whitespace-pre-line text-sm leading-relaxed text-slate-600 sm:text-base">
+        <p className="whitespace-pre-line break-words text-sm leading-relaxed text-slate-600 sm:text-base">
           {data.content || 'Add your event story and details in the builder.'}
         </p>
       );
@@ -33,21 +33,25 @@ function renderSectionBody(section, primaryColor) {
           {items.map((item, idx) => (
             <div
               key={idx}
-              className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:flex-row sm:items-start sm:gap-4"
+              className={`flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-4 ${
+                forceMobile ? '' : 'sm:flex-row sm:items-start sm:gap-4'
+              }`}
             >
               <span
-                className="inline-flex shrink-0 items-center rounded-lg px-2.5 py-1 text-xs font-semibold text-white"
+                className="inline-flex w-fit shrink-0 items-center rounded-lg px-2.5 py-1 text-xs font-semibold text-white"
                 style={{ backgroundColor: primaryColor }}
               >
                 {item.time || 'TBA'}
               </span>
-              <div>
-                <h4 className="font-semibold text-slate-900">{item.title || 'Session'}</h4>
+              <div className="min-w-0">
+                <h4 className="break-words font-semibold text-slate-900">
+                  {item.title || 'Session'}
+                </h4>
                 {item.speaker && (
                   <p className="text-xs font-medium text-slate-500">By {item.speaker}</p>
                 )}
                 {item.description && (
-                  <p className="mt-1 text-sm text-slate-600">{item.description}</p>
+                  <p className="mt-1 break-words text-sm text-slate-600">{item.description}</p>
                 )}
               </div>
             </div>
@@ -62,33 +66,45 @@ function renderSectionBody(section, primaryColor) {
         return <p className="text-sm text-slate-400">No speakers added yet.</p>;
       }
       return (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div
+          className={`grid gap-4 ${
+            forceMobile ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+          }`}
+        >
           {items.map((speaker, idx) => (
             <div
               key={idx}
-              className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+              className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
             >
               <div className="flex items-center gap-3">
                 {speaker.photoUrl ? (
                   <img
                     src={resolveAssetUrl(speaker.photoUrl)}
                     alt={speaker.name}
-                    className="h-12 w-12 rounded-full border border-slate-200 object-cover"
+                    className="h-12 w-12 shrink-0 rounded-full border border-slate-200 object-cover"
                   />
                 ) : (
                   <div
-                    className="flex h-12 w-12 items-center justify-center rounded-full text-sm font-bold text-white"
+                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white"
                     style={{ backgroundColor: primaryColor }}
                   >
                     {(speaker.name || 'S').slice(0, 2).toUpperCase()}
                   </div>
                 )}
-                <div>
-                  <h4 className="font-semibold text-slate-900">{speaker.name || 'Speaker'}</h4>
-                  {speaker.role && <p className="text-xs text-slate-500">{speaker.role}</p>}
+                <div className="min-w-0">
+                  <h4 className="truncate font-semibold text-slate-900">
+                    {speaker.name || 'Speaker'}
+                  </h4>
+                  {speaker.role && (
+                    <p className="truncate text-xs text-slate-500">{speaker.role}</p>
+                  )}
                 </div>
               </div>
-              {speaker.bio && <p className="mt-3 text-xs leading-relaxed text-slate-600">{speaker.bio}</p>}
+              {speaker.bio && (
+                <p className="mt-3 break-words text-xs leading-relaxed text-slate-600">
+                  {speaker.bio}
+                </p>
+              )}
             </div>
           ))}
         </div>
@@ -101,7 +117,11 @@ function renderSectionBody(section, primaryColor) {
         return <p className="text-sm text-slate-400">No sponsors added yet.</p>;
       }
       return (
-        <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
+        <div
+          className={`grid gap-4 ${
+            forceMobile ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3'
+          }`}
+        >
           {items.map((sponsor, idx) => (
             <div
               key={idx}
@@ -139,15 +159,15 @@ function renderSectionBody(section, primaryColor) {
             ) : (
               <MapPin className="mt-0.5 h-5 w-5 shrink-0" style={{ color: primaryColor }} />
             )}
-            <div>
+            <div className="min-w-0">
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                 {data.mode === 'online' ? 'Online Event' : 'In-Person Venue'}
               </p>
-              <p className="mt-0.5 text-sm font-semibold text-slate-900">
+              <p className="mt-0.5 break-words text-sm font-semibold text-slate-900">
                 {data.venue || 'Venue details will be shared soon.'}
               </p>
               {data.instructions && (
-                <p className="mt-2 whitespace-pre-line text-xs text-slate-600">
+                <p className="mt-2 whitespace-pre-line break-words text-xs text-slate-600">
                   {data.instructions}
                 </p>
               )}
@@ -167,9 +187,9 @@ function renderSectionBody(section, primaryColor) {
             <div key={idx} className="rounded-xl border border-slate-200 bg-white p-4">
               <h4 className="flex items-start gap-2 text-sm font-semibold text-slate-900">
                 <HelpCircle className="mt-0.5 h-4 w-4 shrink-0" style={{ color: primaryColor }} />
-                <span>{faq.question || 'Question'}</span>
+                <span className="break-words">{faq.question || 'Question'}</span>
               </h4>
-              <p className="mt-1.5 pl-6 text-sm text-slate-600">
+              <p className="mt-1.5 break-words pl-6 text-sm text-slate-600">
                 {faq.answer || 'Answer pending.'}
               </p>
             </div>
@@ -180,18 +200,22 @@ function renderSectionBody(section, primaryColor) {
 
     case 'contact':
       return (
-        <div className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-3">
-          <div className="flex items-center gap-2.5 text-sm text-slate-700">
+        <div
+          className={`grid gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 ${
+            forceMobile ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+          }`}
+        >
+          <div className="flex min-w-0 items-center gap-2.5 text-sm text-slate-700">
             <User className="h-4 w-4 shrink-0" style={{ color: primaryColor }} />
-            <span>{data.organizerName || 'Organizer'}</span>
+            <span className="break-words">{data.organizerName || 'Organizer'}</span>
           </div>
-          <div className="flex items-center gap-2.5 text-sm text-slate-700">
+          <div className="flex min-w-0 items-center gap-2.5 text-sm text-slate-700">
             <Mail className="h-4 w-4 shrink-0" style={{ color: primaryColor }} />
-            <span className="truncate">{data.email || 'Not specified'}</span>
+            <span className="break-all">{data.email || 'Not specified'}</span>
           </div>
-          <div className="flex items-center gap-2.5 text-sm text-slate-700">
+          <div className="flex min-w-0 items-center gap-2.5 text-sm text-slate-700">
             <Phone className="h-4 w-4 shrink-0" style={{ color: primaryColor }} />
-            <span>{data.phone || 'Not specified'}</span>
+            <span className="break-all">{data.phone || 'Not specified'}</span>
           </div>
         </div>
       );
@@ -201,7 +225,12 @@ function renderSectionBody(section, primaryColor) {
   }
 }
 
-export default function LandingRenderer({ event, landingConfig, ticketSlot = null }) {
+export default function LandingRenderer({
+  event,
+  landingConfig,
+  ticketSlot = null,
+  forceMobile = false,
+}) {
   const config = landingConfig || event?.landingConfig || {};
   const templateId = config.templateId || 'modern';
   const theme = config.theme || {
@@ -226,13 +255,13 @@ export default function LandingRenderer({ event, landingConfig, ticketSlot = nul
 
   return (
     <div
-      className="min-h-full bg-slate-50 text-slate-900"
+      className="min-h-full overflow-x-hidden bg-slate-50 text-slate-900"
       style={{ fontFamily: `"${theme.fontFamily || 'Inter'}", sans-serif` }}
     >
       {/* Hero Header */}
       {isEditorial ? (
         <header className="border-b border-slate-200 bg-white">
-          <div className="mx-auto max-w-5xl px-6 py-10">
+          <div className={`mx-auto max-w-5xl ${forceMobile ? 'px-4 py-6' : 'px-4 py-8 sm:px-6 sm:py-10'}`}>
             <div className="flex flex-wrap items-center gap-2">
               {event?.category && (
                 <span
@@ -248,28 +277,34 @@ export default function LandingRenderer({ event, landingConfig, ticketSlot = nul
             </div>
 
             <h1
-              className="mt-4 text-3xl font-extrabold tracking-tight sm:text-5xl"
+              className={`mt-4 break-words font-extrabold tracking-tight ${
+                forceMobile ? 'text-2xl' : 'text-2xl sm:text-4xl lg:text-5xl'
+              }`}
               style={{ color: theme.accentColor }}
             >
               {hero.heading || event?.title || 'Event Title'}
             </h1>
             {hero.subheading && (
-              <p className="mt-3 max-w-3xl text-base text-slate-600 sm:text-lg">
+              <p
+                className={`mt-3 max-w-3xl break-words text-slate-600 ${
+                  forceMobile ? 'text-sm' : 'text-sm sm:text-base lg:text-lg'
+                }`}
+              >
                 {hero.subheading}
               </p>
             )}
 
-            <div className="mt-5 flex flex-wrap gap-4 text-sm text-slate-600">
+            <div className="mt-5 flex flex-wrap gap-3 text-xs text-slate-600 sm:gap-4 sm:text-sm">
               <span className="inline-flex items-center gap-1.5">
-                <Calendar className="h-4 w-4" style={{ color: theme.primaryColor }} />
+                <Calendar className="h-4 w-4 shrink-0" style={{ color: theme.primaryColor }} />
                 {formattedDate}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <Clock className="h-4 w-4" style={{ color: theme.primaryColor }} />
+                <Clock className="h-4 w-4 shrink-0" style={{ color: theme.primaryColor }} />
                 {event?.startTime} – {event?.endTime}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <MapPin className="h-4 w-4" style={{ color: theme.primaryColor }} />
+                <MapPin className="h-4 w-4 shrink-0" style={{ color: theme.primaryColor }} />
                 {event?.venue}
               </span>
             </div>
@@ -281,7 +316,10 @@ export default function LandingRenderer({ event, landingConfig, ticketSlot = nul
                     key={idx}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700"
                   >
-                    <CheckCircle2 className="h-3.5 w-3.5" style={{ color: theme.primaryColor }} />
+                    <CheckCircle2
+                      className="h-3.5 w-3.5 shrink-0"
+                      style={{ color: theme.primaryColor }}
+                    />
                     {item}
                   </span>
                 ))}
@@ -292,7 +330,9 @@ export default function LandingRenderer({ event, landingConfig, ticketSlot = nul
               <img
                 src={resolveAssetUrl(bannerUrl)}
                 alt={hero.heading || event?.title}
-                className="mt-6 h-64 w-full rounded-2xl border border-slate-200 object-cover sm:h-80"
+                className={`mt-6 w-full rounded-2xl border border-slate-200 object-cover ${
+                  forceMobile ? 'h-44' : 'h-48 sm:h-72 lg:h-80'
+                }`}
               />
             )}
           </div>
@@ -311,7 +351,11 @@ export default function LandingRenderer({ event, landingConfig, ticketSlot = nul
               className="absolute inset-0 h-full w-full object-cover opacity-25 mix-blend-overlay"
             />
           )}
-          <div className="relative mx-auto max-w-5xl px-6 py-12 sm:py-16">
+          <div
+            className={`relative mx-auto max-w-5xl ${
+              forceMobile ? 'px-4 py-8' : 'px-4 py-10 sm:px-6 sm:py-16'
+            }`}
+          >
             <div className="flex flex-wrap items-center gap-2">
               {event?.logoUrl && (
                 <img
@@ -330,38 +374,46 @@ export default function LandingRenderer({ event, landingConfig, ticketSlot = nul
               </span>
             </div>
 
-            <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-5xl">
+            <h1
+              className={`mt-4 break-words font-extrabold tracking-tight ${
+                forceMobile ? 'text-2xl' : 'text-2xl sm:text-4xl lg:text-5xl'
+              }`}
+            >
               {hero.heading || event?.title || 'Event Title'}
             </h1>
             {hero.subheading && (
-              <p className="mt-3 max-w-3xl text-base text-white/90 sm:text-lg">
+              <p
+                className={`mt-3 max-w-3xl break-words text-white/90 ${
+                  forceMobile ? 'text-sm' : 'text-sm sm:text-base lg:text-lg'
+                }`}
+              >
                 {hero.subheading}
               </p>
             )}
 
-            <div className="mt-6 flex flex-wrap gap-4 text-sm text-white/90">
+            <div className="mt-5 flex flex-wrap gap-3 text-xs text-white/90 sm:gap-4 sm:text-sm">
               <span className="inline-flex items-center gap-1.5">
-                <Calendar className="h-4 w-4" />
+                <Calendar className="h-4 w-4 shrink-0" />
                 {formattedDate}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <Clock className="h-4 w-4" />
+                <Clock className="h-4 w-4 shrink-0" />
                 {event?.startTime} – {event?.endTime}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <MapPin className="h-4 w-4" />
+                <MapPin className="h-4 w-4 shrink-0" />
                 {event?.venue}
               </span>
             </div>
 
             {hero.highlights?.length > 0 && (
-              <div className="mt-6 flex flex-wrap gap-2">
+              <div className="mt-5 flex flex-wrap gap-2">
                 {hero.highlights.map((item, idx) => (
                   <span
                     key={idx}
                     className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold backdrop-blur"
                   >
-                    <Sparkles className="h-3.5 w-3.5" />
+                    <Sparkles className="h-3.5 w-3.5 shrink-0" />
                     {item}
                   </span>
                 ))}
@@ -372,8 +424,12 @@ export default function LandingRenderer({ event, landingConfig, ticketSlot = nul
       )}
 
       {/* Main Content Sections */}
-      <main className="mx-auto grid max-w-5xl gap-8 px-6 py-10 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
+      <main
+        className={`mx-auto grid max-w-5xl gap-6 ${
+          forceMobile ? 'grid-cols-1 px-4 py-6' : 'grid-cols-1 px-4 py-8 sm:px-6 lg:grid-cols-3 lg:gap-8 lg:py-10'
+        }`}
+      >
+        <div className={`min-w-0 space-y-5 ${forceMobile ? '' : 'lg:col-span-2 lg:space-y-6'}`}>
           {sections.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
               No sections enabled yet. Turn sections on from the Landing Page Builder.
@@ -382,26 +438,26 @@ export default function LandingRenderer({ event, landingConfig, ticketSlot = nul
             sections.map((section) => (
               <section
                 key={section.id}
-                className={`rounded-2xl border border-slate-200 bg-white p-6 shadow-sm ${
+                className={`min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 ${
                   isEditorial ? 'border-l-4' : ''
                 }`}
                 style={isEditorial ? { borderLeftColor: theme.primaryColor } : undefined}
               >
                 <h2
-                  className="mb-4 text-lg font-bold tracking-tight"
+                  className="mb-3 break-words text-base font-bold tracking-tight sm:mb-4 sm:text-lg"
                   style={{ color: theme.accentColor }}
                 >
                   {section.title}
                 </h2>
-                {renderSectionBody(section, theme.primaryColor)}
+                {renderSectionBody(section, theme.primaryColor, forceMobile)}
               </section>
             ))
           )}
         </div>
 
         {/* Registration Sidebar */}
-        <aside className="lg:col-span-1">
-          <div className="sticky top-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <aside className={`min-w-0 ${forceMobile ? '' : 'lg:col-span-1'}`}>
+          <div className="sticky top-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
             {ticketSlot || (
               <div className="text-center">
                 <span

@@ -262,7 +262,7 @@ export default function CreateEventPage() {
           </p>
 
           {/* Step Progress Bar */}
-          <div className="mt-6 grid grid-cols-3 gap-2">
+          <div className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-3">
             {stepLabels.map((label, idx) => {
               const num = idx + 1;
               const active = step === num;

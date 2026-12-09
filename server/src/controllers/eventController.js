@@ -230,6 +230,9 @@ export async function updateLandingConfig(req, res, next) {
     }
 
     req.event.landingConfig = parsed.data;
+    if (typeof req.event.markModified === 'function') {
+      req.event.markModified('landingConfig');
+    }
     await req.event.save();
 
     return res.status(200).json({

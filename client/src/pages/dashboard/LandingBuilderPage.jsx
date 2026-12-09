@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import {
   ArrowDown,
   ArrowUp,
+  CheckCircle2,
   ChevronDown,
   ChevronUp,
   Eye,
@@ -44,9 +45,13 @@ export default function LandingBuilderPage() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [uploadingBanner, setUploadingBanner] = useState(false);
   const [error, setError] = useState('');
   const [toast, setToast] = useState(null);
+
+  const isInitialLoadRef = useRef(true);
+  const autoSaveTimerRef = useRef(null);
 
   useEffect(() => {
     if (!toast) return;
@@ -63,17 +68,23 @@ export default function LandingBuilderPage() {
         if (!active) return;
         const ev = res.data.event;
         setEvent(ev);
-        setConfig(
-          ev.landingConfig || {
-            templateId: 'modern',
-            theme: { primaryColor: '#2563eb', accentColor: '#0f172a', fontFamily: 'Inter' },
-            hero: { heading: ev.title, subheading: ev.description, bannerUrl: ev.bannerUrl, highlights: [] },
-            sections: [],
-          }
-        );
-        if (ev.landingConfig?.sections?.[0]?.id) {
-          setExpandedSectionId(ev.landingConfig.sections[0].id);
+        const loadedConfig = ev.landingConfig || {
+          templateId: 'modern',
+          theme: { primaryColor: '#2563eb', accentColor: '#0f172a', fontFamily: 'Inter' },
+          hero: {
+            heading: ev.title,
+            subheading: ev.description,
+            bannerUrl: ev.bannerUrl,
+            highlights: [],
+          },
+          sections: [],
+        };
+        setConfig(loadedConfig);
+        if (loadedConfig.sections?.[0]?.id) {
+          setExpandedSectionId(loadedConfig.sections[0].id);
         }
+        isInitialLoadRef.current = true;
+        setHasUnsavedChanges(false);
       } catch (err) {
         if (active) setError(err.response?.data?.message || 'Failed to load landing builder.');
       } finally {
@@ -86,6 +97,50 @@ export default function LandingBuilderPage() {
       active = false;
     };
   }, [id]);
+
+  const persistLandingConfig = useCallback(
+    async (configToSave, { showToast = false } = {}) => {
+      if (!configToSave || (configToSave.hero?.heading || '').trim().length < 2) {
+        return;
+      }
+      setError('');
+      setSaving(true);
+      try {
+        const res = await api.patch(`/events/${id}/landing`, configToSave);
+        setEvent(res.data.event);
+        setHasUnsavedChanges(false);
+        if (showToast) {
+          setToast({ type: 'success', message: 'Landing page saved successfully!' });
+        }
+      } catch (err) {
+        const msg = err.response?.data?.message || 'Failed to save landing page.';
+        setError(msg);
+        if (showToast) {
+          setToast({ type: 'error', message: msg });
+        }
+      } finally {
+        setSaving(false);
+      }
+    },
+    [id]
+  );
+
+  // Debounced auto-save so theme, font, color, and section edits persist across page refresh
+  useEffect(() => {
+    if (!config || loading) return;
+    if (isInitialLoadRef.current) {
+      isInitialLoadRef.current = false;
+      return;
+    }
+
+    setHasUnsavedChanges(true);
+    clearTimeout(autoSaveTimerRef.current);
+    autoSaveTimerRef.current = setTimeout(() => {
+      persistLandingConfig(config, { showToast: false });
+    }, 900);
+
+    return () => clearTimeout(autoSaveTimerRef.current);
+  }, [config, loading, persistLandingConfig]);
 
   async function handleBannerUpload(e) {
     const file = e.target.files?.[0];
@@ -165,28 +220,16 @@ export default function LandingBuilderPage() {
     }));
   }
 
-  async function handleSave() {
-    setError('');
-    setSaving(true);
-    try {
-      const res = await api.patch(`/events/${id}/landing`, config);
-      setEvent(res.data.event);
-      setConfig(res.data.event.landingConfig);
-      setToast({ type: 'success', message: 'Landing page saved successfully!' });
-    } catch (err) {
-      const msg = err.response?.data?.message || 'Failed to save landing page.';
-      setError(msg);
-      setToast({ type: 'error', message: msg });
-    } finally {
-      setSaving(false);
-    }
+  async function handleManualSave() {
+    clearTimeout(autoSaveTimerRef.current);
+    await persistLandingConfig(config, { showToast: true });
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen overflow-x-hidden bg-slate-50">
       <Navbar />
 
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
         {loading ? (
           <div className="h-64 animate-pulse rounded-2xl border border-slate-200 bg-white" />
         ) : !event || !config ? (
@@ -198,12 +241,12 @@ export default function LandingBuilderPage() {
             <EventWorkspaceHeader event={event} />
 
             {/* Action Toolbar */}
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 shadow-sm">
-              <div className="flex items-center gap-2">
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3.5 shadow-sm sm:px-5">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setBuilderTab('appearance')}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition sm:px-3.5 ${
                     builderTab === 'appearance'
                       ? 'bg-blue-600 text-white'
                       : 'border border-slate-200 text-slate-700 hover:bg-slate-50'
@@ -215,7 +258,7 @@ export default function LandingBuilderPage() {
                 <button
                   type="button"
                   onClick={() => setBuilderTab('sections')}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition sm:px-3.5 ${
                     builderTab === 'sections'
                       ? 'bg-blue-600 text-white'
                       : 'border border-slate-200 text-slate-700 hover:bg-slate-50'
@@ -225,20 +268,33 @@ export default function LandingBuilderPage() {
                 </button>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
+                  {saving ? (
+                    'Saving changes...'
+                  ) : hasUnsavedChanges ? (
+                    'Pending save...'
+                  ) : (
+                    <>
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                      <span className="text-emerald-700">Saved</span>
+                    </>
+                  )}
+                </span>
+
                 <button
                   type="button"
                   onClick={() => setFullPreviewOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:px-3.5"
                 >
                   <Eye className="h-3.5 w-3.5" />
                   <span>Preview Page</span>
                 </button>
                 <button
                   type="button"
-                  onClick={handleSave}
+                  onClick={handleManualSave}
                   disabled={saving}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-60 sm:px-4"
                 >
                   <Save className="h-3.5 w-3.5" />
                   <span>{saving ? 'Saving...' : 'Save Landing Page'}</span>
@@ -256,17 +312,17 @@ export default function LandingBuilderPage() {
             )}
 
             {/* Split Editor + Live Preview */}
-            <div className="grid gap-6 lg:grid-cols-12">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
               {/* Left Editor Panel */}
-              <div className="space-y-4 lg:col-span-5">
+              <div className="min-w-0 space-y-4 lg:col-span-5">
                 {builderTab === 'appearance' ? (
-                  <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                  <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
                     {/* Template Picker */}
                     <div>
                       <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-slate-500">
                         Layout Template
                       </label>
-                      <div className="grid grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         {[
                           { id: 'modern', name: 'Modern Gradient', desc: 'Bold banner hero + cards' },
                           { id: 'editorial', name: 'Editorial Clean', desc: 'Crisp light magazine look' },
@@ -320,7 +376,7 @@ export default function LandingBuilderPage() {
                         ))}
                       </div>
 
-                      <div className="grid grid-cols-3 gap-3">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                         <div>
                           <label className="mb-1 block text-xs text-slate-600">Primary</label>
                           <input
@@ -448,12 +504,12 @@ export default function LandingBuilderPage() {
                               }
                             }}
                             placeholder="e.g. Free Certificates, Swags & Lunch"
-                            className="flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs"
+                            className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs"
                           />
                           <button
                             type="button"
                             onClick={addHighlight}
-                            className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+                            className="shrink-0 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
                           >
                             Add
                           </button>
@@ -479,13 +535,13 @@ export default function LandingBuilderPage() {
                     </div>
                   </div>
                 ) : (
-                  <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                  <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
                     {/* Add Section Control */}
-                    <div className="flex items-center gap-2 border-b border-slate-100 pb-4">
+                    <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 pb-4">
                       <select
                         value={newSectionType}
                         onChange={(e) => setNewSectionType(e.target.value)}
-                        className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium"
+                        className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium"
                       >
                         {SECTION_CATALOG.map((item) => (
                           <option key={item.type} value={item.type}>
@@ -496,7 +552,7 @@ export default function LandingBuilderPage() {
                       <button
                         type="button"
                         onClick={handleAddSection}
-                        className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+                        className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700"
                       >
                         <Plus className="h-3.5 w-3.5" />
                         <span>Add Section</span>
@@ -512,28 +568,28 @@ export default function LandingBuilderPage() {
                             key={section.id}
                             className="rounded-xl border border-slate-200 bg-white p-3"
                           >
-                            <div className="flex items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
                               <button
                                 type="button"
                                 onClick={() =>
                                   setExpandedSectionId(isOpen ? null : section.id)
                                 }
-                                className="flex flex-1 items-center gap-2 text-left"
+                                className="flex min-w-0 flex-1 items-center gap-2 text-left"
                               >
                                 {isOpen ? (
-                                  <ChevronUp className="h-4 w-4 text-slate-400" />
+                                  <ChevronUp className="h-4 w-4 shrink-0 text-slate-400" />
                                 ) : (
-                                  <ChevronDown className="h-4 w-4 text-slate-400" />
+                                  <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
                                 )}
-                                <span className="text-sm font-semibold text-slate-900">
+                                <span className="truncate text-sm font-semibold text-slate-900">
                                   {section.title}
                                 </span>
-                                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] uppercase text-slate-500">
+                                <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] uppercase text-slate-500">
                                   {section.type}
                                 </span>
                               </button>
 
-                              <div className="flex items-center gap-1">
+                              <div className="flex shrink-0 items-center gap-1">
                                 <label className="mr-1 inline-flex cursor-pointer items-center gap-1 text-[11px] text-slate-600">
                                   <input
                                     type="checkbox"
@@ -592,13 +648,13 @@ export default function LandingBuilderPage() {
               </div>
 
               {/* Right Live Preview Panel */}
-              <div className="lg:col-span-7">
+              <div className="min-w-0 lg:col-span-7">
                 <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                   <div className="flex items-center justify-between border-b border-slate-200 bg-slate-100 px-4 py-2.5">
-                    <span className="text-xs font-semibold text-slate-600">
+                    <span className="truncate text-xs font-semibold text-slate-600">
                       Live Page Preview (/event/{event.slug})
                     </span>
-                    <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-0.5">
+                    <div className="hidden items-center gap-1 rounded-lg border border-slate-200 bg-white p-0.5 sm:flex">
                       <button
                         type="button"
                         onClick={() => setPreviewDevice('desktop')}
@@ -626,13 +682,17 @@ export default function LandingBuilderPage() {
                     </div>
                   </div>
 
-                  <div className="flex justify-center bg-slate-200/60 p-3">
+                  <div className="flex justify-center bg-slate-200/60 p-2 sm:p-3">
                     <div
-                      className={`max-h-[75vh] overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-sm transition-all ${
-                        previewDevice === 'mobile' ? 'w-[375px]' : 'w-full'
+                      className={`max-h-[75vh] overflow-y-auto overflow-x-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-all ${
+                        previewDevice === 'mobile' ? 'w-full max-w-[375px]' : 'w-full'
                       }`}
                     >
-                      <LandingRenderer event={event} landingConfig={config} />
+                      <LandingRenderer
+                        event={event}
+                        landingConfig={config}
+                        forceMobile={previewDevice === 'mobile'}
+                      />
                     </div>
                   </div>
                 </div>
@@ -645,14 +705,14 @@ export default function LandingBuilderPage() {
       {/* Fullscreen Preview Modal */}
       {fullPreviewOpen && event && config && (
         <div className="fixed inset-0 z-50 flex flex-col bg-slate-900/80 backdrop-blur-sm">
-          <div className="flex items-center justify-between bg-slate-900 px-6 py-3 text-white">
-            <span className="text-sm font-semibold">
+          <div className="flex items-center justify-between bg-slate-900 px-4 py-3 text-white sm:px-6">
+            <span className="truncate text-sm font-semibold">
               Pre-Publish Preview — {event.title}
             </span>
             <button
               type="button"
               onClick={() => setFullPreviewOpen(false)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-semibold hover:bg-white/20"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-semibold hover:bg-white/20"
             >
               <X className="h-4 w-4" />
               <span>Close Preview</span>

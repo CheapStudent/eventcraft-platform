@@ -93,6 +93,7 @@ describe('Integration: Landing Builder & Upload APIs', () => {
       organizationId: orgId,
       title: 'TechFest 2027',
       landingConfig: {},
+      markModified: vi.fn(),
       save: saveMock,
     });
 
