@@ -151,6 +151,42 @@ export const ticketsConfigSchema = z
     path: ['regEndDate'],
   });
 
+const hexColorRegex = /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/;
+
+export const landingSectionSchema = z.object({
+  id: z.string().trim().min(1),
+  type: z.enum(['about', 'schedule', 'speakers', 'sponsors', 'venue', 'faq', 'contact']),
+  title: z.string().trim().min(1, 'Section title is required').max(120),
+  enabled: z.boolean().default(true),
+  data: z.record(z.any()).default({}),
+});
+
+export const landingConfigSchema = z.object({
+  templateId: z.enum(['modern', 'editorial']).default('modern'),
+  theme: z.object({
+    primaryColor: z
+      .string()
+      .regex(hexColorRegex, 'Primary color must be a valid hex code (e.g. #2563eb)'),
+    accentColor: z
+      .string()
+      .regex(hexColorRegex, 'Accent color must be a valid hex code (e.g. #0f172a)'),
+    fontFamily: z
+      .enum(['Inter', 'Poppins', 'Playfair Display', 'Roboto', 'Merriweather'])
+      .default('Inter'),
+  }),
+  hero: z.object({
+    heading: z
+      .string({ required_error: 'Hero heading is required' })
+      .trim()
+      .min(2, 'Hero heading must be at least 2 characters')
+      .max(160),
+    subheading: z.string().trim().max(500).optional().default(''),
+    bannerUrl: z.string().trim().optional().default(''),
+    highlights: z.array(z.string().trim().min(1).max(160)).max(8).optional().default([]),
+  }),
+  sections: z.array(landingSectionSchema).max(15),
+});
+
 /** Convert Zod validation issues into a { field: message } map and summary string. */
 export function formatZodError(error) {
   const fieldErrors = {};

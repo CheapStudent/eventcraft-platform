@@ -18,8 +18,7 @@ export default function EventWorkspaceHeader({ event }) {
       label: 'Landing Builder',
       to: `/dashboard/events/${id}/landing-builder`,
       icon: Layout,
-      ready: false,
-      phase: 'Phase 3',
+      ready: true,
     },
     {
       label: 'Form Builder',

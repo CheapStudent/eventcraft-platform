@@ -99,12 +99,18 @@ function EventCard({ event }) {
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
         <Link
           to={`/dashboard/events/${event._id}/edit`}
-          className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
         >
           Edit &amp; Tickets
+        </Link>
+        <Link
+          to={`/dashboard/events/${event._id}/landing-builder`}
+          className="rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 transition hover:bg-blue-100"
+        >
+          Landing Builder
         </Link>
       </div>
     </div>

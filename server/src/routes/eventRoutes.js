@@ -4,6 +4,7 @@ import {
   getEventById,
   updateEvent,
   updateEventTickets,
+  updateLandingConfig,
 } from '../controllers/eventController.js';
 import { verifyEventOwnership, verifyOrgAuth } from '../middleware/authMiddleware.js';
 import { uploadImage } from '../middleware/uploadMiddleware.js';
@@ -21,5 +22,6 @@ router.post('/', eventMediaUpload, createEvent);
 router.get('/:id', verifyEventOwnership, getEventById);
 router.patch('/:id', verifyEventOwnership, eventMediaUpload, updateEvent);
 router.put('/:id/tickets', verifyEventOwnership, updateEventTickets);
+router.patch('/:id/landing', verifyEventOwnership, updateLandingConfig);
 
 export default router;

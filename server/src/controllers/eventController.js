@@ -9,6 +9,7 @@ import {
 import {
   createEventSchema,
   formatZodError,
+  landingConfigSchema,
   ticketsConfigSchema,
   updateEventSchema,
 } from '../utils/validators.js';
@@ -211,6 +212,29 @@ export async function updateEventTickets(req, res, next) {
       message: 'Ticket configuration saved successfully.',
       event: req.event,
       ticketCategories: savedCategories,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+/**
+ * PATCH /api/events/:id/landing
+ * Save customized landing page configuration (theme, hero, ordered sections).
+ */
+export async function updateLandingConfig(req, res, next) {
+  try {
+    const parsed = landingConfigSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json(formatZodError(parsed.error));
+    }
+
+    req.event.landingConfig = parsed.data;
+    await req.event.save();
+
+    return res.status(200).json({
+      message: 'Landing page saved successfully.',
+      event: req.event,
     });
   } catch (err) {
     return next(err);
