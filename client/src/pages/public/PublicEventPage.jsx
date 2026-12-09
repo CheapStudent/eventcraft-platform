@@ -5,6 +5,7 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
+  Download,
   Mail,
   MapPin,
   Ticket,
@@ -203,6 +204,24 @@ export default function PublicEventPage() {
                 <dd className="text-right text-slate-800">{eventSummary.venue}</dd>
               </div>
             </dl>
+
+            {registration.qrCodeDataUrl && (
+              <div className="mt-5 flex flex-col items-center border-t border-slate-200 pt-4 text-center">
+                <img
+                  src={registration.qrCodeDataUrl}
+                  alt={`QR Ticket ${registration.registrationCode}`}
+                  className="h-36 w-36 rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm"
+                />
+                <a
+                  href={registration.qrCodeDataUrl}
+                  download={`${registration.registrationCode}-ticket.png`}
+                  className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Download QR Ticket</span>
+                </a>
+              </div>
+            )}
           </div>
 
           <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-blue-100 bg-blue-50/70 p-3.5 text-xs text-blue-800">

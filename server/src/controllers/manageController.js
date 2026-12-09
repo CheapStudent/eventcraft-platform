@@ -1,6 +1,7 @@
 import Registration from '../models/Registration.js';
 import TicketCategory from '../models/TicketCategory.js';
 import { computeRegistrationAvailability } from '../utils/publicEventUtils.js';
+import { aggregateRegistrationsByDay } from '../utils/qrAndChartUtils.js';
 import { formatRegistrationsToCSV } from '../utils/csvExporter.js';
 import { buildRegistrationFilterQuery } from '../utils/registrationQueryUtils.js';
 
@@ -10,20 +11,22 @@ import { buildRegistrationFilterQuery } from '../utils/registrationQueryUtils.js
  */
 export async function getEventManagementStats(req, res, next) {
   try {
-    const [categories, totalRegistrations] = await Promise.all([
+    const [categories, regDocs] = await Promise.all([
       TicketCategory.find({ eventId: req.event._id }).sort({ createdAt: 1 }).lean(),
-      Registration.countDocuments({ eventId: req.event._id }),
+      Registration.find({ eventId: req.event._id }).select('createdAt').lean(),
     ]);
 
     const availability = computeRegistrationAvailability(req.event, categories);
+    const registrationsOverTime = aggregateRegistrationsByDay(regDocs);
 
     return res.status(200).json({
       event: req.event,
       stats: {
-        totalRegistrations,
+        totalRegistrations: regDocs.length,
         maxCapacity: req.event.maxCapacity,
         remainingSeats: availability.overallRemainingSeats,
         categories: availability.categories,
+        registrationsOverTime,
       },
     });
   } catch (err) {

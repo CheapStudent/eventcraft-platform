@@ -10,6 +10,8 @@ import LandingBuilderPage from './pages/dashboard/LandingBuilderPage';
 import FormBuilderPage from './pages/dashboard/FormBuilderPage';
 import EventManagePage from './pages/dashboard/EventManagePage';
 import PublicEventPage from './pages/public/PublicEventPage';
+import AdminLoginPage from './pages/admin/AdminLoginPage';
+import AdminDashboardPage from './pages/admin/AdminDashboardPage';
 
 export default function App() {
   return (
@@ -19,6 +21,8 @@ export default function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignupPage />} />
           <Route path="/event/:slug" element={<PublicEventPage />} />
+          <Route path="/admin/login" element={<AdminLoginPage />} />
+          <Route path="/admin" element={<AdminDashboardPage />} />
 
           <Route element={<ProtectedRoute />}>
             <Route path="/dashboard" element={<DashboardPage />} />

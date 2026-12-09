@@ -10,6 +10,7 @@ import {
   computeRegistrationAvailability,
   generateRegistrationCode,
 } from '../utils/publicEventUtils.js';
+import { generateTicketQRCode } from '../utils/qrAndChartUtils.js';
 import { sendRegistrationConfirmationEmail } from '../utils/mailer.js';
 
 /**
@@ -145,6 +146,12 @@ export async function registerForPublicEvent(req, res, next) {
       throw createErr;
     }
 
+    const qrCodeDataUrl = await generateTicketQRCode({
+      registrationCode,
+      eventSlug: event.slug,
+      ticketCategoryName: updatedCategory.name,
+    });
+
     const emailStatus = await sendRegistrationConfirmationEmail({
       to: summary.participantEmail,
       participantName: summary.participantName,
@@ -162,6 +169,7 @@ export async function registerForPublicEvent(req, res, next) {
         participantEmail: registration.participantEmail,
         participantPhone: registration.participantPhone,
         ticketCategoryName: updatedCategory.name,
+        qrCodeDataUrl,
         createdAt: registration.createdAt,
       },
       eventSummary: {

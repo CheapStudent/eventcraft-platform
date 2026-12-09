@@ -107,7 +107,15 @@ describe('Integration: Event Management & CSV Export APIs', () => {
         ]),
       }),
     });
-    vi.spyOn(Registration, 'countDocuments').mockResolvedValue(15);
+    vi.spyOn(Registration, 'find').mockReturnValue({
+      select: vi.fn().mockReturnValue({
+        lean: vi.fn().mockResolvedValue(
+          Array.from({ length: 15 }, (_, idx) => ({
+            createdAt: new Date(`2027-01-${idx < 10 ? '05' : '06'}T10:00:00Z`),
+          }))
+        ),
+      }),
+    });
 
     const res = await request(app)
       .get(`/api/events/${eventId}/manage`)
@@ -117,6 +125,10 @@ describe('Integration: Event Management & CSV Export APIs', () => {
     expect(res.body.stats.totalRegistrations).toBe(15);
     expect(res.body.stats.remainingSeats).toBe(85);
     expect(res.body.stats.categories).toHaveLength(2);
+    expect(res.body.stats.registrationsOverTime).toEqual([
+      { date: '2027-01-05', count: 10 },
+      { date: '2027-01-06', count: 5 },
+    ]);
   });
 
   it('GET /api/events/:id/registrations/export streams downloadable CSV', async () => {

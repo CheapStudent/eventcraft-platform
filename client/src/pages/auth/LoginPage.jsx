@@ -117,6 +117,12 @@ export default function LoginPage() {
             Create an account
           </Link>
         </p>
+        <p className="mt-3 text-center text-xs text-slate-400">
+          Platform owner?{' '}
+          <Link to="/admin/login" className="font-medium text-slate-500 hover:underline">
+            Admin Login
+          </Link>
+        </p>
       </div>
     </div>
   );

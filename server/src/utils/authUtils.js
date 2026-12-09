@@ -33,6 +33,18 @@ export function verifyOrgToken(token) {
   return jwt.verify(token, getJwtSecret());
 }
 
+/** Sign a short-lived JWT carrying the platform admin ID. */
+export function signAdminToken(adminId) {
+  return jwt.sign({ adminId: String(adminId), role: 'admin' }, getJwtSecret(), {
+    expiresIn: process.env.JWT_EXPIRES_IN || '7d',
+  });
+}
+
+/** Verify an admin JWT and return its decoded payload. */
+export function verifyAdminToken(token) {
+  return jwt.verify(token, getJwtSecret());
+}
+
 /** Build consistent cookie options for auth session cookies. */
 export function getAuthCookieOptions() {
   const isProd = process.env.NODE_ENV === 'production';

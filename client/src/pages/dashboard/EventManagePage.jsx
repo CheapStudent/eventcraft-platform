@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
+  BarChart3,
   Download,
   Eye,
   FilterX,
@@ -255,6 +256,50 @@ export default function EventManagePage() {
                 </div>
               </div>
             </div>
+
+            {/* Registrations Over Time Chart (Bonus) */}
+            <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div className="mb-4 flex items-center justify-between">
+                <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
+                  <BarChart3 className="h-4 w-4 text-blue-600" />
+                  <span>Registrations Over Time</span>
+                </h2>
+                <span className="text-xs text-slate-500">Daily sign-ups</span>
+              </div>
+
+              {!stats.registrationsOverTime || stats.registrationsOverTime.length === 0 ? (
+                <p className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-400">
+                  Daily registration trend will appear once participants register.
+                </p>
+              ) : (
+                <div className="flex items-end gap-3 overflow-x-auto pb-2 pt-4">
+                  {(() => {
+                    const maxCount = Math.max(
+                      1,
+                      ...stats.registrationsOverTime.map((d) => d.count)
+                    );
+                    return stats.registrationsOverTime.map((point) => {
+                      const heightPct = Math.max(12, Math.round((point.count / maxCount) * 100));
+                      return (
+                        <div
+                          key={point.date}
+                          className="flex min-w-[64px] flex-col items-center gap-1.5"
+                        >
+                          <span className="text-xs font-bold text-slate-700">{point.count}</span>
+                          <div className="flex h-28 w-10 items-end rounded-lg bg-slate-100 p-1">
+                            <div
+                              className="w-full rounded-md bg-blue-600 transition-all"
+                              style={{ height: `${heightPct}%` }}
+                            />
+                          </div>
+                          <span className="text-[11px] text-slate-500">{point.date.slice(5)}</span>
+                        </div>
+                      );
+                    });
+                  })()}
+                </div>
+              )}
+            </section>
 
             {/* Participants Management */}
             <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">

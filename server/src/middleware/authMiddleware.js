@@ -1,7 +1,8 @@
 import mongoose from 'mongoose';
 import Organization from '../models/Organization.js';
 import Event from '../models/Event.js';
-import { verifyOrgToken } from '../utils/authUtils.js';
+import AdminUser from '../models/AdminUser.js';
+import { verifyAdminToken, verifyOrgToken } from '../utils/authUtils.js';
 
 /**
  * Extract JWT from HTTP-only cookie or Authorization header, verify it,
@@ -72,6 +73,42 @@ export async function verifyEventOwnership(req, res, next) {
     req.event = event;
     return next();
   } catch (err) {
+    return next(err);
+  }
+}
+
+/**
+ * Verify platform admin JWT cookie/bearer token and attach req.admin.
+ */
+export async function verifyAdminAuth(req, res, next) {
+  try {
+    const bearerHeader = req.headers.authorization;
+    const bearerToken =
+      bearerHeader && bearerHeader.startsWith('Bearer ')
+        ? bearerHeader.slice(7).trim()
+        : null;
+    const token = req.cookies?.adminToken || bearerToken;
+
+    if (!token) {
+      return res.status(401).json({ message: 'Admin authentication required.' });
+    }
+
+    const decoded = verifyAdminToken(token);
+    if (!decoded?.adminId || decoded.role !== 'admin') {
+      return res.status(403).json({ message: 'Admin access required.' });
+    }
+
+    const admin = await AdminUser.findById(decoded.adminId);
+    if (!admin) {
+      return res.status(401).json({ message: 'Admin account not found.' });
+    }
+
+    req.admin = admin;
+    return next();
+  } catch (err) {
+    if (err.name === 'TokenExpiredError' || err.name === 'JsonWebTokenError') {
+      return res.status(401).json({ message: 'Admin session expired or invalid.' });
+    }
     return next(err);
   }
 }
