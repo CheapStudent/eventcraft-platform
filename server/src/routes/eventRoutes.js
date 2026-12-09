@@ -3,6 +3,7 @@ import {
   createEvent,
   getEventById,
   updateEvent,
+  updateEventStatus,
   updateEventTickets,
   updateFormSchemaHandler,
   updateLandingConfig,
@@ -25,5 +26,6 @@ router.patch('/:id', verifyEventOwnership, eventMediaUpload, updateEvent);
 router.put('/:id/tickets', verifyEventOwnership, updateEventTickets);
 router.patch('/:id/landing', verifyEventOwnership, updateLandingConfig);
 router.patch('/:id/form', verifyEventOwnership, updateFormSchemaHandler);
+router.patch('/:id/status', verifyEventOwnership, updateEventStatus);
 
 export default router;

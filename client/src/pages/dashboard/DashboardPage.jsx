@@ -118,6 +118,16 @@ function EventCard({ event }) {
         >
           Form Builder
         </Link>
+        {(event.status === 'published' || event.status === 'closed') && (
+          <a
+            href={`/event/${event.slug}`}
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
+          >
+            Public Link
+          </a>
+        )}
       </div>
     </div>
   );

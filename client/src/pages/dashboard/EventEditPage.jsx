@@ -162,7 +162,7 @@ export default function EventEditPage() {
           </div>
         ) : (
           <>
-            <EventWorkspaceHeader event={event} />
+            <EventWorkspaceHeader event={event} onEventUpdated={setEvent} />
 
             {error && (
               <div

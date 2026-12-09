@@ -241,6 +241,10 @@ export const updateFormSchema = z.object({
     .max(40, 'Maximum 40 fields allowed per form'),
 });
 
+export const eventStatusSchema = z.object({
+  status: z.enum(['draft', 'published', 'closed', 'cancelled']),
+});
+
 /** Convert Zod validation issues into a { field: message } map and summary string. */
 export function formatZodError(error) {
   const fieldErrors = {};

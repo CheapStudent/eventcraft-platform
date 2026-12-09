@@ -8,6 +8,7 @@ import {
 } from '../utils/eventUtils.js';
 import {
   createEventSchema,
+  eventStatusSchema,
   formatZodError,
   landingConfigSchema,
   ticketsConfigSchema,
@@ -274,6 +275,45 @@ export async function updateFormSchemaHandler(req, res, next) {
 
     return res.status(200).json({
       message: 'Registration form saved successfully.',
+      event: req.event,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+/**
+ * PATCH /api/events/:id/status
+ * Publish, unpublish (draft), close registrations, or cancel an event.
+ */
+export async function updateEventStatus(req, res, next) {
+  try {
+    const parsed = eventStatusSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json(formatZodError(parsed.error));
+    }
+
+    const nextStatus = parsed.data.status;
+
+    if (nextStatus === 'published') {
+      const ticketCount = await TicketCategory.countDocuments({ eventId: req.event._id });
+      if (ticketCount === 0) {
+        return res.status(400).json({
+          message: 'Please configure at least one ticket category before publishing.',
+        });
+      }
+      if (!req.event.formSchema || req.event.formSchema.length === 0) {
+        return res.status(400).json({
+          message: 'Please add at least one registration form field before publishing.',
+        });
+      }
+    }
+
+    req.event.status = nextStatus;
+    await req.event.save();
+
+    return res.status(200).json({
+      message: `Event status updated to ${nextStatus}.`,
       event: req.event,
     });
   } catch (err) {

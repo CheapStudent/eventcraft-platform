@@ -238,7 +238,7 @@ export default function LandingBuilderPage() {
           </div>
         ) : (
           <>
-            <EventWorkspaceHeader event={event} />
+            <EventWorkspaceHeader event={event} onEventUpdated={setEvent} />
 
             {/* Action Toolbar */}
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3.5 shadow-sm sm:px-5">
