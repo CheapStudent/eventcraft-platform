@@ -467,11 +467,11 @@ export default function LandingRenderer({
                   Free Registration
                 </span>
                 <h3 className="mt-3 text-base font-bold text-slate-900">
-                  Registration Form Slot
+                  Registration Preview
                 </h3>
                 <p className="mt-1 text-xs text-slate-500">
-                  Your dynamic form (Phase 4) and ticket selector (Phase 5) will appear here on
-                  the public page.
+                  Ticket categories and registration form fields configured for this event will
+                  appear here on the live public page.
                 </p>
               </div>
             )}

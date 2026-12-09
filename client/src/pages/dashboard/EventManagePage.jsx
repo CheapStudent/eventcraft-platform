@@ -398,58 +398,99 @@ export default function EventManagePage() {
                   </p>
                 </div>
               ) : (
-                <div className="mt-5 overflow-x-auto">
-                  <table className="w-full min-w-[680px] text-left text-sm">
-                    <thead>
-                      <tr className="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                        <th className="py-3 pr-4">Reg ID</th>
-                        <th className="py-3 pr-4">Participant</th>
-                        <th className="py-3 pr-4">Phone</th>
-                        <th className="py-3 pr-4">Ticket</th>
-                        <th className="py-3 pr-4">Registered On</th>
-                        <th className="py-3 text-right">Details</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {registrations.map((reg) => (
-                        <tr key={reg._id} className="hover:bg-slate-50/80">
-                          <td className="py-3 pr-4 font-mono text-xs font-semibold text-blue-700">
-                            {reg.registrationCode}
-                          </td>
-                          <td className="py-3 pr-4">
-                            <p className="font-semibold text-slate-900">{reg.participantName}</p>
-                            <p className="text-xs text-slate-500">{reg.participantEmail}</p>
-                          </td>
-                          <td className="py-3 pr-4 text-xs text-slate-600">
-                            {reg.participantPhone || '—'}
-                          </td>
-                          <td className="py-3 pr-4">
-                            <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700">
-                              {reg.ticketCategoryName}
+                <>
+                  {/* Mobile Card View */}
+                  <div className="mt-4 space-y-3 md:hidden">
+                    {registrations.map((reg) => (
+                      <div
+                        key={reg._id}
+                        className="rounded-xl border border-slate-200 bg-slate-50/60 p-4"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <span className="font-mono text-[11px] font-semibold text-blue-700">
+                              {reg.registrationCode}
                             </span>
-                          </td>
-                          <td className="py-3 pr-4 text-xs text-slate-500">
-                            {new Date(reg.createdAt).toLocaleDateString('en-IN', {
-                              day: 'numeric',
-                              month: 'short',
-                              year: 'numeric',
-                            })}
-                          </td>
-                          <td className="py-3 text-right">
-                            <button
-                              type="button"
-                              onClick={() => setSelectedParticipant(reg)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-                            >
-                              <Eye className="h-3.5 w-3.5" />
-                              <span>View</span>
-                            </button>
-                          </td>
+                            <p className="truncate text-sm font-bold text-slate-900">
+                              {reg.participantName}
+                            </p>
+                            <p className="break-all text-xs text-slate-500">
+                              {reg.participantEmail}
+                            </p>
+                          </div>
+                          <span className="shrink-0 rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700">
+                            {reg.ticketCategoryName}
+                          </span>
+                        </div>
+                        <div className="mt-3 flex items-center justify-between border-t border-slate-200/80 pt-2.5 text-xs text-slate-500">
+                          <span>{reg.participantPhone || 'No phone'}</span>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedParticipant(reg)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                            <span>View</span>
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Tablet & Desktop Table View */}
+                  <div className="mt-5 hidden overflow-x-auto md:block">
+                    <table className="w-full min-w-[680px] text-left text-sm">
+                      <thead>
+                        <tr className="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                          <th className="py-3 pr-4">Reg ID</th>
+                          <th className="py-3 pr-4">Participant</th>
+                          <th className="py-3 pr-4">Phone</th>
+                          <th className="py-3 pr-4">Ticket</th>
+                          <th className="py-3 pr-4">Registered On</th>
+                          <th className="py-3 text-right">Details</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {registrations.map((reg) => (
+                          <tr key={reg._id} className="hover:bg-slate-50/80">
+                            <td className="py-3 pr-4 font-mono text-xs font-semibold text-blue-700">
+                              {reg.registrationCode}
+                            </td>
+                            <td className="py-3 pr-4">
+                              <p className="font-semibold text-slate-900">{reg.participantName}</p>
+                              <p className="text-xs text-slate-500">{reg.participantEmail}</p>
+                            </td>
+                            <td className="py-3 pr-4 text-xs text-slate-600">
+                              {reg.participantPhone || '—'}
+                            </td>
+                            <td className="py-3 pr-4">
+                              <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700">
+                                {reg.ticketCategoryName}
+                              </span>
+                            </td>
+                            <td className="py-3 pr-4 text-xs text-slate-500">
+                              {new Date(reg.createdAt).toLocaleDateString('en-IN', {
+                                day: 'numeric',
+                                month: 'short',
+                                year: 'numeric',
+                              })}
+                            </td>
+                            <td className="py-3 text-right">
+                              <button
+                                type="button"
+                                onClick={() => setSelectedParticipant(reg)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                              >
+                                <Eye className="h-3.5 w-3.5" />
+                                <span>View</span>
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
               )}
             </section>
           </>

@@ -40,8 +40,8 @@ function StatCard({ title, value, icon: Icon, accent }) {
 
 function EventCard({ event }) {
   return (
-    <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-200 sm:flex-row sm:items-center">
-      <div className="flex items-start gap-4">
+    <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-blue-200 sm:p-5 xl:flex-row xl:items-center">
+      <div className="flex min-w-0 items-start gap-3.5 sm:gap-4">
         {event.bannerUrl || event.logoUrl ? (
           <img
             src={resolveAssetUrl(event.logoUrl || event.bannerUrl)}
@@ -99,7 +99,7 @@ function EventCard({ event }) {
         </div>
       </div>
 
-      <div className="flex shrink-0 flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Link
           to={`/dashboard/events/${event._id}/edit`}
           className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
@@ -180,7 +180,7 @@ export default function DashboardPage() {
   const displayedEvents = activeTab === 'upcoming' ? data.upcomingEvents : data.pastEvents;
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen overflow-x-hidden bg-slate-50">
       <Navbar />
 
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">

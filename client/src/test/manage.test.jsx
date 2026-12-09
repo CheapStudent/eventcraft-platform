@@ -95,14 +95,14 @@ describe('Phase 6 Event Management Dashboard', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Rahul Sharma')).toBeInTheDocument();
+      expect(screen.getAllByText('Rahul Sharma').length).toBeGreaterThan(0);
     });
 
     expect(screen.getByText('Total Registrations')).toBeInTheDocument();
     expect(screen.getByText('95')).toBeInTheDocument();
 
     // Open Participant Detail Modal
-    fireEvent.click(screen.getByRole('button', { name: /view/i }));
+    fireEvent.click(screen.getAllByRole('button', { name: /view/i })[0]);
     expect(screen.getByText('Submitted Form Responses')).toBeInTheDocument();
     expect(screen.getByText('DTU Delhi')).toBeInTheDocument();
 
