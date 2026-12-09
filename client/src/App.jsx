@@ -8,6 +8,7 @@ import CreateEventPage from './pages/dashboard/CreateEventPage';
 import EventEditPage from './pages/dashboard/EventEditPage';
 import LandingBuilderPage from './pages/dashboard/LandingBuilderPage';
 import FormBuilderPage from './pages/dashboard/FormBuilderPage';
+import EventManagePage from './pages/dashboard/EventManagePage';
 import PublicEventPage from './pages/public/PublicEventPage';
 
 export default function App() {
@@ -25,6 +26,7 @@ export default function App() {
             <Route path="/dashboard/events/:id/edit" element={<EventEditPage />} />
             <Route path="/dashboard/events/:id/landing-builder" element={<LandingBuilderPage />} />
             <Route path="/dashboard/events/:id/form-builder" element={<FormBuilderPage />} />
+            <Route path="/dashboard/events/:id/manage" element={<EventManagePage />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/dashboard" replace />} />

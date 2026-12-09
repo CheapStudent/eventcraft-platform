@@ -118,6 +118,12 @@ function EventCard({ event }) {
         >
           Form Builder
         </Link>
+        <Link
+          to={`/dashboard/events/${event._id}/manage`}
+          className="rounded-lg bg-violet-50 px-3 py-2 text-xs font-semibold text-violet-700 transition hover:bg-violet-100"
+        >
+          Manage
+        </Link>
         {(event.status === 'published' || event.status === 'closed') && (
           <a
             href={`/event/${event.slug}`}

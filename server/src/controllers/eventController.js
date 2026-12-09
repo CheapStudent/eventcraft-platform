@@ -1,4 +1,5 @@
 import Event from '../models/Event.js';
+import Registration from '../models/Registration.js';
 import TicketCategory from '../models/TicketCategory.js';
 import { toPublicUploadPath } from '../middleware/uploadMiddleware.js';
 import {
@@ -315,6 +316,26 @@ export async function updateEventStatus(req, res, next) {
     return res.status(200).json({
       message: `Event status updated to ${nextStatus}.`,
       event: req.event,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+/**
+ * DELETE /api/events/:id
+ * Delete an owned event along with its ticket categories and registrations.
+ */
+export async function deleteEvent(req, res, next) {
+  try {
+    await Promise.all([
+      Registration.deleteMany({ eventId: req.event._id }),
+      TicketCategory.deleteMany({ eventId: req.event._id }),
+      Event.deleteOne({ _id: req.event._id }),
+    ]);
+
+    return res.status(200).json({
+      message: 'Event deleted successfully.',
     });
   } catch (err) {
     return next(err);

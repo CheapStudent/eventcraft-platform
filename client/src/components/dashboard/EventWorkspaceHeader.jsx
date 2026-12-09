@@ -76,8 +76,7 @@ export default function EventWorkspaceHeader({ event, onEventUpdated }) {
       label: 'Manage',
       to: `/dashboard/events/${id}/manage`,
       icon: Settings,
-      ready: false,
-      phase: 'Phase 6',
+      ready: true,
     },
   ];
 
