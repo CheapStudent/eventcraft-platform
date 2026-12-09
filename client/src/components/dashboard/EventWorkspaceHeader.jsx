@@ -16,10 +16,10 @@ import { Link, useLocation } from 'react-router-dom';
 import api from '../../api/axios';
 
 const STATUS_BADGES = {
-  draft: 'bg-amber-50 text-amber-700 border-amber-200',
-  published: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  closed: 'bg-slate-100 text-slate-700 border-slate-300',
-  cancelled: 'bg-red-50 text-red-700 border-red-200',
+  draft: 'bg-amber-100 text-amber-800 border-amber-300',
+  published: 'bg-emerald-100 text-emerald-800 border-emerald-300',
+  closed: 'bg-slate-200 text-slate-800 border-slate-300',
+  cancelled: 'bg-red-100 text-red-800 border-red-300',
 };
 
 export default function EventWorkspaceHeader({ event, onEventUpdated }) {
@@ -59,24 +59,24 @@ export default function EventWorkspaceHeader({ event, onEventUpdated }) {
   }
 
   const tabs = [
-    { label: 'Details & Tickets', to: `/dashboard/events/${id}/edit`, icon: Ticket, ready: true },
+    { step: 1, label: 'Details & Tickets', to: `/dashboard/events/${id}/edit`, icon: Ticket },
     {
+      step: 2,
       label: 'Landing Builder',
       to: `/dashboard/events/${id}/landing-builder`,
       icon: Layout,
-      ready: true,
     },
     {
+      step: 3,
       label: 'Form Builder',
       to: `/dashboard/events/${id}/form-builder`,
       icon: FileText,
-      ready: true,
     },
     {
-      label: 'Manage',
+      step: 4,
+      label: 'Manage & Export',
       to: `/dashboard/events/${id}/manage`,
       icon: Settings,
-      ready: true,
     },
   ];
 
@@ -86,23 +86,25 @@ export default function EventWorkspaceHeader({ event, onEventUpdated }) {
         <div className="min-w-0">
           <Link
             to="/dashboard"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-blue-600"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-200"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back to Dashboard</span>
           </Link>
-          <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
-            <h1 className="break-words text-xl font-bold text-slate-900">{event?.title}</h1>
+          <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
+            <h1 className="break-words text-xl font-extrabold text-slate-900 sm:text-2xl">
+              {event?.title}
+            </h1>
             <span
-              className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold capitalize ${
+              className={`rounded-full border px-2.5 py-0.5 text-xs font-bold capitalize ${
                 STATUS_BADGES[event?.status] || STATUS_BADGES.draft
               }`}
             >
               {event?.status || 'draft'}
             </span>
           </div>
-          <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-            <Calendar className="h-3.5 w-3.5 shrink-0" />
+          <p className="mt-1.5 flex flex-wrap items-center gap-2 text-xs font-medium text-slate-600">
+            <Calendar className="h-3.5 w-3.5 shrink-0 text-slate-500" />
             <span>
               {event?.eventDate
                 ? new Date(event.eventDate).toLocaleDateString('en-IN', {
@@ -112,7 +114,7 @@ export default function EventWorkspaceHeader({ event, onEventUpdated }) {
                   })
                 : ''}{' '}
               • {event?.startTime} – {event?.endTime} •{' '}
-              <code className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-700">
+              <code className="rounded bg-slate-100 px-1.5 py-0.5 font-semibold text-slate-800">
                 {publicPath}
               </code>
             </span>
@@ -126,7 +128,7 @@ export default function EventWorkspaceHeader({ event, onEventUpdated }) {
               <button
                 type="button"
                 onClick={handleCopyLink}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100"
               >
                 {copied ? (
                   <>
@@ -144,7 +146,7 @@ export default function EventWorkspaceHeader({ event, onEventUpdated }) {
                 href={publicPath}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-blue-300 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-800 hover:bg-blue-100"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
                 <span>Open Public Page</span>
@@ -157,7 +159,7 @@ export default function EventWorkspaceHeader({ event, onEventUpdated }) {
               type="button"
               disabled={updatingStatus}
               onClick={() => handleStatusChange('published')}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-60"
             >
               <Globe className="h-3.5 w-3.5" />
               <span>{updatingStatus ? 'Updating...' : 'Publish Event'}</span>
@@ -168,7 +170,7 @@ export default function EventWorkspaceHeader({ event, onEventUpdated }) {
                 type="button"
                 disabled={updatingStatus}
                 onClick={() => handleStatusChange('closed')}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-60"
               >
                 <Lock className="h-3.5 w-3.5" />
                 <span>Close Registrations</span>
@@ -177,7 +179,7 @@ export default function EventWorkspaceHeader({ event, onEventUpdated }) {
                 type="button"
                 disabled={updatingStatus}
                 onClick={() => handleStatusChange('draft')}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-60"
               >
                 <span>Unpublish</span>
               </button>
@@ -195,39 +197,33 @@ export default function EventWorkspaceHeader({ event, onEventUpdated }) {
         </div>
       )}
 
-      <nav className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+      <nav
+        aria-label="Event workspace sections"
+        className="mt-5 grid grid-cols-2 gap-2 border-t border-slate-200 pt-4 sm:flex sm:flex-wrap"
+      >
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = location.pathname === tab.to;
-
-          if (!tab.ready) {
-            return (
-              <span
-                key={tab.label}
-                title={`Available in ${tab.phase}`}
-                className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-400"
-              >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{tab.label}</span>
-                <span className="rounded bg-slate-200/70 px-1.5 py-0.5 text-[10px]">
-                  {tab.phase}
-                </span>
-              </span>
-            );
-          }
 
           return (
             <Link
               key={tab.label}
               to={tab.to}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              className={`inline-flex items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition sm:justify-start sm:text-sm ${
                 isActive
                   ? 'bg-blue-600 text-white shadow-sm'
-                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                  : 'border border-slate-300 bg-slate-50 text-slate-800 hover:bg-slate-100'
               }`}
             >
-              <Icon className="h-3.5 w-3.5" />
-              <span>{tab.label}</span>
+              <span
+                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+                  isActive ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
+                }`}
+              >
+                {tab.step}
+              </span>
+              <Icon className="h-4 w-4 shrink-0" />
+              <span className="truncate">{tab.label}</span>
             </Link>
           );
         })}
