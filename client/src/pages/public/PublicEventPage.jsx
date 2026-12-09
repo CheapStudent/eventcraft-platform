@@ -14,6 +14,7 @@ import api from '../../api/axios';
 import DynamicFormFields from '../../components/public/DynamicFormFields';
 import LandingRenderer from '../../components/public/LandingRenderer';
 import { validateDynamicFormClient } from '../../utils/formHelpers';
+import { getContrastTextColor } from '../../utils/landingHelpers';
 
 export default function PublicEventPage() {
   const { slug } = useParams();
@@ -129,6 +130,7 @@ export default function PublicEventPage() {
   if (confirmation) {
     const { registration, eventSummary, emailStatus } = confirmation;
     const primaryColor = event?.landingConfig?.theme?.primaryColor || '#2563eb';
+  const primaryBtnTextColor = getContrastTextColor(primaryColor);
 
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
@@ -249,6 +251,7 @@ export default function PublicEventPage() {
   }
 
   const primaryColor = event?.landingConfig?.theme?.primaryColor || '#2563eb';
+  const primaryBtnTextColor = getContrastTextColor(primaryColor);
 
   const ticketAndFormSlot = (
     <div>
@@ -262,8 +265,11 @@ export default function PublicEventPage() {
           </p>
         </div>
         <span
-          className="rounded-full px-2.5 py-1 text-[11px] font-semibold text-white"
-          style={{ backgroundColor: availability.isOpen ? primaryColor : '#64748b' }}
+          className="rounded-full px-2.5 py-1 text-[11px] font-semibold"
+          style={{
+            backgroundColor: availability.isOpen ? primaryColor : '#64748b',
+            color: availability.isOpen ? primaryBtnTextColor : '#ffffff',
+          }}
         >
           {availability.isOpen ? 'Open' : 'Closed'}
         </span>
@@ -346,8 +352,8 @@ export default function PublicEventPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-xl py-3 text-sm font-bold text-white shadow-sm transition hover:opacity-95 disabled:opacity-60"
-            style={{ backgroundColor: primaryColor }}
+            className="w-full rounded-xl border border-black/10 py-3 text-sm font-bold shadow-sm transition hover:opacity-95 disabled:opacity-60"
+            style={{ backgroundColor: primaryColor, color: primaryBtnTextColor }}
           >
             {submitting ? 'Submitting Registration...' : 'Complete Free Registration'}
           </button>
