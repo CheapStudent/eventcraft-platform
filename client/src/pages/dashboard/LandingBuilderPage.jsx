@@ -27,7 +27,6 @@ import {
   FONT_OPTIONS,
   SECTION_CATALOG,
   createDefaultSection,
-  getContrastTextColor,
   moveArrayItem,
 } from '../../utils/landingHelpers';
 import api, { resolveAssetUrl } from '../../api/axios';
@@ -229,9 +228,6 @@ export default function LandingBuilderPage() {
     await persistLandingConfig(config, { showToast: true });
   }
 
-  const previewPrimaryColor = config?.theme?.primaryColor || '#2563eb';
-  const previewBtnTextColor = getContrastTextColor(previewPrimaryColor);
-
   const previewTicketSlot = event ? (
     <div>
       <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
@@ -239,10 +235,7 @@ export default function LandingBuilderPage() {
           <h3 className="text-base font-bold text-slate-900">Register for Free</h3>
           <p className="text-xs text-slate-500">Live form preview</p>
         </div>
-        <span
-          className="rounded-full px-2.5 py-1 text-[11px] font-semibold"
-          style={{ backgroundColor: previewPrimaryColor, color: previewBtnTextColor }}
-        >
+        <span className="rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white">
           Preview
         </span>
       </div>
@@ -274,8 +267,7 @@ export default function LandingBuilderPage() {
       <button
         type="button"
         aria-disabled="true"
-        className="mt-4 w-full cursor-default rounded-xl border border-black/10 py-3 text-sm font-bold shadow-sm"
-        style={{ backgroundColor: previewPrimaryColor, color: previewBtnTextColor }}
+        className="mt-4 w-full cursor-default rounded-xl bg-blue-600 py-3 text-sm font-bold text-white shadow-sm"
       >
         Complete Free Registration
       </button>

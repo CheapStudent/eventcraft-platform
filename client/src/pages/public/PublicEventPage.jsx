@@ -14,7 +14,6 @@ import api from '../../api/axios';
 import DynamicFormFields from '../../components/public/DynamicFormFields';
 import LandingRenderer from '../../components/public/LandingRenderer';
 import { validateDynamicFormClient } from '../../utils/formHelpers';
-import { getContrastTextColor } from '../../utils/landingHelpers';
 
 export default function PublicEventPage() {
   const { slug } = useParams();
@@ -129,8 +128,6 @@ export default function PublicEventPage() {
 
   if (confirmation) {
     const { registration, eventSummary, emailStatus } = confirmation;
-    const primaryColor = event?.landingConfig?.theme?.primaryColor || '#2563eb';
-  const primaryBtnTextColor = getContrastTextColor(primaryColor);
 
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
@@ -152,10 +149,7 @@ export default function PublicEventPage() {
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                 Registration ID
               </span>
-              <span
-                className="rounded-lg px-3 py-1 font-mono text-sm font-bold text-white"
-                style={{ backgroundColor: primaryColor }}
-              >
+              <span className="rounded-lg bg-blue-600 px-3 py-1 font-mono text-sm font-bold text-white">
                 {registration.registrationCode}
               </span>
             </div>
@@ -250,9 +244,6 @@ export default function PublicEventPage() {
     );
   }
 
-  const primaryColor = event?.landingConfig?.theme?.primaryColor || '#2563eb';
-  const primaryBtnTextColor = getContrastTextColor(primaryColor);
-
   const ticketAndFormSlot = (
     <div>
       <div className="mb-4 flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
@@ -265,11 +256,9 @@ export default function PublicEventPage() {
           </p>
         </div>
         <span
-          className="rounded-full px-2.5 py-1 text-[11px] font-semibold"
-          style={{
-            backgroundColor: availability.isOpen ? primaryColor : '#64748b',
-            color: availability.isOpen ? primaryBtnTextColor : '#ffffff',
-          }}
+          className={`rounded-full px-2.5 py-1 text-[11px] font-semibold text-white ${
+            availability.isOpen ? 'bg-emerald-600' : 'bg-slate-600'
+          }`}
         >
           {availability.isOpen ? 'Open' : 'Closed'}
         </span>
@@ -352,8 +341,7 @@ export default function PublicEventPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-xl border border-black/10 py-3 text-sm font-bold shadow-sm transition hover:opacity-95 disabled:opacity-60"
-            style={{ backgroundColor: primaryColor, color: primaryBtnTextColor }}
+            className="w-full rounded-xl bg-blue-600 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-60"
           >
             {submitting ? 'Submitting Registration...' : 'Complete Free Registration'}
           </button>
