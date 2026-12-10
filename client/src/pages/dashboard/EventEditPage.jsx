@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useOutletContext, useParams } from 'react-router-dom';
 import { Save } from 'lucide-react';
 import Navbar from '../../components/common/Navbar';
 import Toast from '../../components/common/Toast';
@@ -17,8 +17,13 @@ function toDateTimeLocal(iso) {
 
 export default function EventEditPage() {
   const { id } = useParams();
+  const outlet = useOutletContext();
+  const isNested = Boolean(outlet);
 
-  const [event, setEvent] = useState(null);
+  const [standaloneEvent, setStandaloneEvent] = useState(null);
+  const event = isNested ? outlet.event : standaloneEvent;
+  const setEvent = isNested ? outlet.setEvent : setStandaloneEvent;
+
   const [form, setForm] = useState(null);
   const [bannerFile, setBannerFile] = useState(null);
   const [logoFile, setLogoFile] = useState(null);
@@ -28,7 +33,7 @@ export default function EventEditPage() {
   const [regEndDate, setRegEndDate] = useState('');
   const [categories, setCategories] = useState([]);
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!isNested);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [toast, setToast] = useState(null);
@@ -41,7 +46,40 @@ export default function EventEditPage() {
     return () => clearTimeout(timer);
   }, [toast]);
 
+  function hydrateFromEvent(ev, ticketList = []) {
+    if (!ev) return;
+    setForm({
+      title: ev.title,
+      description: ev.description,
+      category: ev.category,
+      eventDate: new Date(ev.eventDate).toISOString().slice(0, 10),
+      startTime: ev.startTime,
+      endTime: ev.endTime,
+      mode: ev.mode,
+      venue: ev.venue,
+      organizerName: ev.organizerName,
+      contactEmail: ev.contactEmail,
+      contactPhone: ev.contactPhone || '',
+    });
+    setMaxCapacity(ev.maxCapacity || 100);
+    setRegStartDate(toDateTimeLocal(ev.regStartDate || new Date()));
+    setRegEndDate(
+      toDateTimeLocal(ev.regEndDate || new Date(Date.now() + 5 * 24 * 60 * 60 * 1000))
+    );
+    setCategories(
+      ticketList?.length
+        ? ticketList
+        : [{ name: 'General Pass', description: '', quantity: 100, bookedCount: 0 }]
+    );
+  }
+
   useEffect(() => {
+    if (isNested) {
+      hydrateFromEvent(outlet.event, outlet.ticketCategories);
+      setLoading(false);
+      return;
+    }
+
     let active = true;
 
     async function loadEvent() {
@@ -50,30 +88,8 @@ export default function EventEditPage() {
         if (!active) return;
 
         const ev = res.data.event;
-        setEvent(ev);
-        setForm({
-          title: ev.title,
-          description: ev.description,
-          category: ev.category,
-          eventDate: new Date(ev.eventDate).toISOString().slice(0, 10),
-          startTime: ev.startTime,
-          endTime: ev.endTime,
-          mode: ev.mode,
-          venue: ev.venue,
-          organizerName: ev.organizerName,
-          contactEmail: ev.contactEmail,
-          contactPhone: ev.contactPhone || '',
-        });
-        setMaxCapacity(ev.maxCapacity || 100);
-        setRegStartDate(toDateTimeLocal(ev.regStartDate || new Date()));
-        setRegEndDate(
-          toDateTimeLocal(ev.regEndDate || new Date(Date.now() + 5 * 24 * 60 * 60 * 1000))
-        );
-        setCategories(
-          res.data.ticketCategories?.length
-            ? res.data.ticketCategories
-            : [{ name: 'General Pass', description: '', quantity: 100, bookedCount: 0 }]
-        );
+        setStandaloneEvent(ev);
+        hydrateFromEvent(ev, res.data.ticketCategories);
       } catch (err) {
         if (active) {
           setError(err.response?.data?.message || 'Failed to load event.');
@@ -87,7 +103,8 @@ export default function EventEditPage() {
     return () => {
       active = false;
     };
-  }, [id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, isNested]);
 
   async function handleSaveDetails(e) {
     e.preventDefault();
@@ -138,6 +155,9 @@ export default function EventEditPage() {
       });
       setEvent(res.data.event);
       setCategories(res.data.ticketCategories);
+      if (isNested && outlet.setTicketCategories) {
+        outlet.setTicketCategories(res.data.ticketCategories);
+      }
       setSuccess('Ticket categories & capacity saved.');
       setToast({ type: 'success', message: 'Ticket categories & capacity saved!' });
     } catch (err) {
@@ -149,20 +169,15 @@ export default function EventEditPage() {
     }
   }
 
-  return (
-    <div className="min-h-screen bg-slate-50">
-      <Navbar />
-
-      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
-        {loading ? (
-          <div className="h-48 animate-pulse rounded-2xl border border-slate-200 bg-white" />
-        ) : !event ? (
-          <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
-            {error || 'Event not found.'}
-          </div>
-        ) : (
-          <>
-            <EventWorkspaceHeader event={event} onEventUpdated={setEvent} />
+  const innerContent = loading || !form ? (
+    <div className="h-48 animate-pulse rounded-2xl border border-slate-200 bg-white" />
+  ) : !event ? (
+    <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
+      {error || 'Event not found.'}
+    </div>
+  ) : (
+    <>
+      {!isNested && <EventWorkspaceHeader event={event} onEventUpdated={setEvent} />}
 
             {error && (
               <div
@@ -399,8 +414,21 @@ export default function EventEditPage() {
               </form>
             </div>
           </>
-        )}
-      </main>
+        );
+
+  if (isNested) {
+    return (
+      <>
+        {innerContent}
+        <Toast toast={toast} onClose={() => setToast(null)} />
+      </>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50">
+      <Navbar />
+      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">{innerContent}</main>
       <Toast toast={toast} onClose={() => setToast(null)} />
     </div>
   );

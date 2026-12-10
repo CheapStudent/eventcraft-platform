@@ -5,6 +5,7 @@ import LoginPage from './pages/auth/LoginPage';
 import SignupPage from './pages/auth/SignupPage';
 import DashboardPage from './pages/dashboard/DashboardPage';
 import CreateEventPage from './pages/dashboard/CreateEventPage';
+import EventWorkspaceLayout from './pages/dashboard/EventWorkspaceLayout';
 import EventEditPage from './pages/dashboard/EventEditPage';
 import LandingBuilderPage from './pages/dashboard/LandingBuilderPage';
 import FormBuilderPage from './pages/dashboard/FormBuilderPage';
@@ -27,10 +28,12 @@ export default function App() {
           <Route element={<ProtectedRoute />}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/dashboard/events/new" element={<CreateEventPage />} />
-            <Route path="/dashboard/events/:id/edit" element={<EventEditPage />} />
-            <Route path="/dashboard/events/:id/landing-builder" element={<LandingBuilderPage />} />
-            <Route path="/dashboard/events/:id/form-builder" element={<FormBuilderPage />} />
-            <Route path="/dashboard/events/:id/manage" element={<EventManagePage />} />
+            <Route path="/dashboard/events/:id" element={<EventWorkspaceLayout />}>
+              <Route path="edit" element={<EventEditPage />} />
+              <Route path="landing-builder" element={<LandingBuilderPage />} />
+              <Route path="form-builder" element={<FormBuilderPage />} />
+              <Route path="manage" element={<EventManagePage />} />
+            </Route>
           </Route>
 
           <Route path="*" element={<Navigate to="/dashboard" replace />} />

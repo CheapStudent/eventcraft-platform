@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useOutletContext, useParams } from 'react-router-dom';
 import {
   ArrowDown,
   ArrowUp,
@@ -33,9 +33,15 @@ import api, { resolveAssetUrl } from '../../api/axios';
 
 export default function LandingBuilderPage() {
   const { id } = useParams();
+  const outlet = useOutletContext();
+  const isNested = Boolean(outlet);
 
-  const [event, setEvent] = useState(null);
-  const [ticketCategories, setTicketCategories] = useState([]);
+  const [standaloneEvent, setStandaloneEvent] = useState(null);
+  const [standaloneCategories, setStandaloneCategories] = useState([]);
+  const event = isNested ? outlet.event : standaloneEvent;
+  const setEvent = isNested ? outlet.setEvent : setStandaloneEvent;
+  const ticketCategories = isNested ? outlet.ticketCategories : standaloneCategories;
+
   const [config, setConfig] = useState(null);
   const [builderTab, setBuilderTab] = useState('appearance');
   const [expandedSectionId, setExpandedSectionId] = useState('sec-about');
@@ -45,7 +51,7 @@ export default function LandingBuilderPage() {
   const [previewDevice, setPreviewDevice] = useState('desktop');
   const [fullPreviewOpen, setFullPreviewOpen] = useState(false);
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!isNested);
   const [saving, setSaving] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [uploadingBanner, setUploadingBanner] = useState(false);
@@ -61,7 +67,33 @@ export default function LandingBuilderPage() {
     return () => clearTimeout(timer);
   }, [toast]);
 
+  function hydrateLanding(ev) {
+    const loadedConfig = ev.landingConfig || {
+      templateId: 'modern',
+      theme: { primaryColor: '#2563eb', accentColor: '#0f172a', fontFamily: 'Inter' },
+      hero: {
+        heading: ev.title,
+        subheading: ev.description,
+        bannerUrl: ev.bannerUrl,
+        highlights: [],
+      },
+      sections: [],
+    };
+    setConfig(loadedConfig);
+    if (loadedConfig.sections?.[0]?.id) {
+      setExpandedSectionId(loadedConfig.sections[0].id);
+    }
+    isInitialLoadRef.current = true;
+    setHasUnsavedChanges(false);
+  }
+
   useEffect(() => {
+    if (isNested && outlet.event) {
+      hydrateLanding(outlet.event);
+      setLoading(false);
+      return;
+    }
+
     let active = true;
 
     async function load() {
@@ -69,25 +101,9 @@ export default function LandingBuilderPage() {
         const res = await api.get(`/events/${id}`);
         if (!active) return;
         const ev = res.data.event;
-        setEvent(ev);
-        setTicketCategories(res.data.ticketCategories || []);
-        const loadedConfig = ev.landingConfig || {
-          templateId: 'modern',
-          theme: { primaryColor: '#2563eb', accentColor: '#0f172a', fontFamily: 'Inter' },
-          hero: {
-            heading: ev.title,
-            subheading: ev.description,
-            bannerUrl: ev.bannerUrl,
-            highlights: [],
-          },
-          sections: [],
-        };
-        setConfig(loadedConfig);
-        if (loadedConfig.sections?.[0]?.id) {
-          setExpandedSectionId(loadedConfig.sections[0].id);
-        }
-        isInitialLoadRef.current = true;
-        setHasUnsavedChanges(false);
+        setStandaloneEvent(ev);
+        setStandaloneCategories(res.data.ticketCategories || []);
+        hydrateLanding(ev);
       } catch (err) {
         if (active) setError(err.response?.data?.message || 'Failed to load landing builder.');
       } finally {
@@ -99,7 +115,8 @@ export default function LandingBuilderPage() {
     return () => {
       active = false;
     };
-  }, [id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, isNested]);
 
   const persistLandingConfig = useCallback(
     async (configToSave, { showToast = false } = {}) => {
@@ -277,20 +294,15 @@ export default function LandingBuilderPage() {
     </div>
   ) : null;
 
-  return (
-    <div className="min-h-screen overflow-x-hidden bg-slate-50">
-      <Navbar />
-
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
-        {loading ? (
-          <div className="h-64 animate-pulse rounded-2xl border border-slate-200 bg-white" />
-        ) : !event || !config ? (
-          <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
-            {error || 'Event not found.'}
-          </div>
-        ) : (
-          <>
-            <EventWorkspaceHeader event={event} onEventUpdated={setEvent} />
+  const innerContent = loading ? (
+    <div className="h-64 animate-pulse rounded-2xl border border-slate-200 bg-white" />
+  ) : !event || !config ? (
+    <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
+      {error || 'Event not found.'}
+    </div>
+  ) : (
+    <>
+      {!isNested && <EventWorkspaceHeader event={event} onEventUpdated={setEvent} />}
 
             {/* Action Toolbar */}
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3.5 shadow-sm sm:px-5">
@@ -752,9 +764,10 @@ export default function LandingBuilderPage() {
               </div>
             </div>
           </>
-        )}
-      </main>
+        );
 
+  const modalsAndToast = (
+    <>
       {/* Fullscreen Preview Modal */}
       {fullPreviewOpen && event && config && (
         <div className="fixed inset-0 z-50 flex flex-col bg-slate-900/80 backdrop-blur-sm">
@@ -782,6 +795,23 @@ export default function LandingBuilderPage() {
       )}
 
       <Toast toast={toast} onClose={() => setToast(null)} />
+    </>
+  );
+
+  if (isNested) {
+    return (
+      <>
+        {innerContent}
+        {modalsAndToast}
+      </>
+    );
+  }
+
+  return (
+    <div className="min-h-screen overflow-x-hidden bg-slate-50">
+      <Navbar />
+      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">{innerContent}</main>
+      {modalsAndToast}
     </div>
   );
 }

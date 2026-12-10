@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useOutletContext, useParams } from 'react-router-dom';
 import {
   ArrowDown,
   ArrowUp,
@@ -25,8 +25,13 @@ import api from '../../api/axios';
 
 export default function FormBuilderPage() {
   const { id } = useParams();
+  const outlet = useOutletContext();
+  const isNested = Boolean(outlet);
 
-  const [event, setEvent] = useState(null);
+  const [standaloneEvent, setStandaloneEvent] = useState(null);
+  const event = isNested ? outlet.event : standaloneEvent;
+  const setEvent = isNested ? outlet.setEvent : setStandaloneEvent;
+
   const [fields, setFields] = useState([]);
   const [newOptionByField, setNewOptionByField] = useState({});
 
@@ -34,7 +39,7 @@ export default function FormBuilderPage() {
   const [previewErrors, setPreviewErrors] = useState({});
   const [previewPassed, setPreviewPassed] = useState(false);
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!isNested);
   const [saving, setSaving] = useState(false);
   const [hasUnsaved, setHasUnsaved] = useState(false);
   const [error, setError] = useState('');
@@ -49,7 +54,36 @@ export default function FormBuilderPage() {
     return () => clearTimeout(timer);
   }, [toast]);
 
+  function hydrateFields(ev) {
+    setFields(
+      ev.formSchema?.length
+        ? ev.formSchema
+        : [
+            createFieldFromPreset({
+              label: 'Full Name',
+              type: 'short_text',
+              required: true,
+              placeholder: 'Enter your full name',
+            }),
+            createFieldFromPreset({
+              label: 'Email Address',
+              type: 'email',
+              required: true,
+              placeholder: 'you@example.com',
+            }),
+          ]
+    );
+    isInitialLoadRef.current = true;
+    setHasUnsaved(false);
+  }
+
   useEffect(() => {
+    if (isNested && outlet.event) {
+      hydrateFields(outlet.event);
+      setLoading(false);
+      return;
+    }
+
     let active = true;
 
     async function load() {
@@ -57,27 +91,8 @@ export default function FormBuilderPage() {
         const res = await api.get(`/events/${id}`);
         if (!active) return;
         const ev = res.data.event;
-        setEvent(ev);
-        setFields(
-          ev.formSchema?.length
-            ? ev.formSchema
-            : [
-                createFieldFromPreset({
-                  label: 'Full Name',
-                  type: 'short_text',
-                  required: true,
-                  placeholder: 'Enter your full name',
-                }),
-                createFieldFromPreset({
-                  label: 'Email Address',
-                  type: 'email',
-                  required: true,
-                  placeholder: 'you@example.com',
-                }),
-              ]
-        );
-        isInitialLoadRef.current = true;
-        setHasUnsaved(false);
+        setStandaloneEvent(ev);
+        hydrateFields(ev);
       } catch (err) {
         if (active) setError(err.response?.data?.message || 'Failed to load form builder.');
       } finally {
@@ -89,7 +104,8 @@ export default function FormBuilderPage() {
     return () => {
       active = false;
     };
-  }, [id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, isNested]);
 
   const persistFormSchema = useCallback(
     async (fieldsToSave, { showToast = false } = {}) => {
@@ -210,20 +226,15 @@ export default function FormBuilderPage() {
     await persistFormSchema(fields, { showToast: true });
   }
 
-  return (
-    <div className="min-h-screen overflow-x-hidden bg-slate-50">
-      <Navbar />
-
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
-        {loading ? (
-          <div className="h-64 animate-pulse rounded-2xl border border-slate-200 bg-white" />
-        ) : !event ? (
-          <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
-            {error || 'Event not found.'}
-          </div>
-        ) : (
-          <>
-            <EventWorkspaceHeader event={event} onEventUpdated={setEvent} />
+  const innerContent = loading ? (
+    <div className="h-64 animate-pulse rounded-2xl border border-slate-200 bg-white" />
+  ) : !event ? (
+    <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
+      {error || 'Event not found.'}
+    </div>
+  ) : (
+    <>
+      {!isNested && <EventWorkspaceHeader event={event} onEventUpdated={setEvent} />}
 
             {/* Toolbar */}
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3.5 shadow-sm sm:px-5">
@@ -514,9 +525,21 @@ export default function FormBuilderPage() {
               </div>
             </div>
           </>
-        )}
-      </main>
+        );
 
+  if (isNested) {
+    return (
+      <>
+        {innerContent}
+        <Toast toast={toast} onClose={() => setToast(null)} />
+      </>
+    );
+  }
+
+  return (
+    <div className="min-h-screen overflow-x-hidden bg-slate-50">
+      <Navbar />
+      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">{innerContent}</main>
       <Toast toast={toast} onClose={() => setToast(null)} />
     </div>
   );
