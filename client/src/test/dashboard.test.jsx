@@ -1,10 +1,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import api from '../api/axios';
 import { AuthProvider } from '../context/AuthContext';
 import DashboardPage from '../pages/dashboard/DashboardPage';
 import CreateEventPage from '../pages/dashboard/CreateEventPage';
+import EventEditPage from '../pages/dashboard/EventEditPage';
 
 vi.mock('../api/axios', () => ({
   default: {
@@ -108,5 +109,56 @@ describe('Phase 2 Dashboard & Create Event UI', () => {
     expect(screen.getByText('Event name is required.')).toBeInTheDocument();
     expect(screen.getByText('Event description is required.')).toBeInTheDocument();
     expect(screen.getByText('Venue or location is required.')).toBeInTheDocument();
+  });
+
+  it('locks schedule, venue, organizer, and media fields when event is published', async () => {
+    api.get.mockImplementation(async (url) => {
+      if (url === '/auth/me') {
+        return { data: { organization: { _id: 'org1', name: 'CodeSpark', email: 'a@b.com' } } };
+      }
+      if (url === '/events/ev1') {
+        return {
+          data: {
+            event: {
+              _id: 'ev1',
+              title: 'TechFest',
+              description: 'Tech Festival',
+              category: 'Technology',
+              slug: 'techfest',
+              status: 'published',
+              eventDate: '2026-12-15T00:00:00.000Z',
+              startTime: '10:00',
+              endTime: '17:00',
+              mode: 'offline',
+              venue: 'Noida',
+              organizerName: 'CodeClub',
+              contactEmail: 'gravindra.dev@gmail.com',
+              maxCapacity: 200,
+            },
+            ticketCategories: [{ _id: 'c1', name: 'General', quantity: 200, bookedCount: 0 }],
+          },
+        };
+      }
+      throw new Error(`Unexpected GET ${url}`);
+    });
+
+    render(
+      <AuthProvider>
+        <MemoryRouter initialEntries={['/dashboard/events/ev1/edit']}>
+          <Routes>
+            <Route path="/dashboard/events/:id/edit" element={<EventEditPage />} />
+          </Routes>
+        </MemoryRouter>
+      </AuthProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/unpublish to draft to edit them/i)).toBeInTheDocument();
+    });
+
+    expect(screen.getByLabelText(/^date$/i)).toBeDisabled();
+    expect(screen.getByLabelText(/venue \/ link/i)).toBeDisabled();
+    expect(screen.getByLabelText(/organizer name/i)).toBeDisabled();
+    expect(screen.getByLabelText(/contact email/i)).toBeDisabled();
   });
 });

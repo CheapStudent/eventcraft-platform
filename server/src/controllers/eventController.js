@@ -108,6 +108,51 @@ export async function updateEvent(req, res, next) {
     if (media.bannerUrl) updates.bannerUrl = media.bannerUrl;
     if (media.logoUrl) updates.logoUrl = media.logoUrl;
 
+    // Smart Lock (Option A): protect schedule, venue, organizer, and media while published/closed/cancelled
+    if (req.event.status !== 'draft') {
+      const existingDate = req.event.eventDate
+        ? new Date(req.event.eventDate).toISOString().slice(0, 10)
+        : '';
+      const incomingDate = updates.eventDate
+        ? new Date(updates.eventDate).toISOString().slice(0, 10)
+        : existingDate;
+
+      const lockedFieldChanged =
+        Boolean(media.bannerUrl || media.logoUrl) ||
+        (updates.eventDate !== undefined && incomingDate !== existingDate) ||
+        (updates.startTime !== undefined && updates.startTime !== req.event.startTime) ||
+        (updates.endTime !== undefined && updates.endTime !== req.event.endTime) ||
+        (updates.mode !== undefined && updates.mode !== req.event.mode) ||
+        (updates.venue !== undefined && updates.venue !== req.event.venue) ||
+        (updates.organizerName !== undefined &&
+          updates.organizerName !== req.event.organizerName) ||
+        (updates.contactEmail !== undefined &&
+          updates.contactEmail !== req.event.contactEmail) ||
+        (updates.contactPhone !== undefined &&
+          updates.contactPhone !== (req.event.contactPhone || ''));
+
+      if (lockedFieldChanged) {
+        return res.status(400).json({
+          message:
+            'Schedule, venue, organizer details, and media are locked while the event is published. Unpublish to Draft first.',
+        });
+      }
+
+      // Apply only allowed non-locked fields
+      const allowedUpdates = {};
+      if (updates.title !== undefined) allowedUpdates.title = updates.title;
+      if (updates.category !== undefined) allowedUpdates.category = updates.category;
+      if (updates.description !== undefined) allowedUpdates.description = updates.description;
+
+      Object.assign(req.event, allowedUpdates);
+      await req.event.save();
+
+      return res.status(200).json({
+        message: 'Event updated successfully.',
+        event: req.event,
+      });
+    }
+
     // Validate combined startTime & endTime if only one was modified
     const effectiveStart = updates.startTime ?? req.event.startTime;
     const effectiveEnd = updates.endTime ?? req.event.endTime;

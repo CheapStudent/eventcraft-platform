@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useOutletContext, useParams } from 'react-router-dom';
-import { Save } from 'lucide-react';
+import { Lock, Save } from 'lucide-react';
 import Navbar from '../../components/common/Navbar';
 import Toast from '../../components/common/Toast';
 import EventWorkspaceHeader from '../../components/dashboard/EventWorkspaceHeader';
@@ -106,6 +106,8 @@ export default function EventEditPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, isNested]);
 
+  const isCoreLocked = Boolean(event && event.status !== 'draft');
+
   async function handleSaveDetails(e) {
     e.preventDefault();
     setError('');
@@ -114,9 +116,15 @@ export default function EventEditPage() {
 
     try {
       const payload = new FormData();
-      Object.entries(form).forEach(([k, v]) => payload.append(k, v));
-      if (bannerFile) payload.append('banner', bannerFile);
-      if (logoFile) payload.append('logo', logoFile);
+      if (isCoreLocked) {
+        payload.append('title', form.title);
+        payload.append('category', form.category);
+        payload.append('description', form.description);
+      } else {
+        Object.entries(form).forEach(([k, v]) => payload.append(k, v));
+        if (bannerFile) payload.append('banner', bannerFile);
+        if (logoFile) payload.append('logo', logoFile);
+      }
 
       const res = await api.patch(`/events/${id}`, payload, {
         headers: { 'Content-Type': 'multipart/form-data' },
@@ -215,6 +223,17 @@ export default function EventEditPage() {
                   </button>
                 </div>
 
+                {isCoreLocked && (
+                  <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-900">
+                    <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                    <span>
+                      Schedule, venue, organizer details, and media are locked while this event is{' '}
+                      <strong className="capitalize">{event.status}</strong>. Unpublish to Draft to
+                      edit them.
+                    </span>
+                  </div>
+                )}
+
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <label className="mb-1 block text-xs font-medium text-slate-700">
@@ -257,45 +276,69 @@ export default function EventEditPage() {
 
                 <div className="mt-4 grid gap-4 sm:grid-cols-4">
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-slate-700">Date</label>
+                    <label
+                      htmlFor="edit-event-date"
+                      className="mb-1 block text-xs font-medium text-slate-700"
+                    >
+                      Date
+                    </label>
                     <input
+                      id="edit-event-date"
                       type="date"
+                      disabled={isCoreLocked}
                       value={form.eventDate}
                       onChange={(e) => setForm({ ...form, eventDate: e.target.value })}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
                       required
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-slate-700">
+                    <label
+                      htmlFor="edit-start-time"
+                      className="mb-1 block text-xs font-medium text-slate-700"
+                    >
                       Start Time
                     </label>
                     <input
+                      id="edit-start-time"
                       type="time"
+                      disabled={isCoreLocked}
                       value={form.startTime}
                       onChange={(e) => setForm({ ...form, startTime: e.target.value })}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
                       required
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-slate-700">
+                    <label
+                      htmlFor="edit-end-time"
+                      className="mb-1 block text-xs font-medium text-slate-700"
+                    >
                       End Time
                     </label>
                     <input
+                      id="edit-end-time"
                       type="time"
+                      disabled={isCoreLocked}
                       value={form.endTime}
                       onChange={(e) => setForm({ ...form, endTime: e.target.value })}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
                       required
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-slate-700">Mode</label>
+                    <label
+                      htmlFor="edit-mode"
+                      className="mb-1 block text-xs font-medium text-slate-700"
+                    >
+                      Mode
+                    </label>
                     <select
+                      id="edit-mode"
+                      disabled={isCoreLocked}
                       value={form.mode}
                       onChange={(e) => setForm({ ...form, mode: e.target.value })}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
                     >
                       <option value="offline">Offline</option>
                       <option value="online">Online</option>
@@ -305,38 +348,53 @@ export default function EventEditPage() {
 
                 <div className="mt-4 grid gap-4 sm:grid-cols-3">
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-slate-700">
+                    <label
+                      htmlFor="edit-venue"
+                      className="mb-1 block text-xs font-medium text-slate-700"
+                    >
                       Venue / Link
                     </label>
                     <input
+                      id="edit-venue"
                       type="text"
+                      disabled={isCoreLocked}
                       value={form.venue}
                       onChange={(e) => setForm({ ...form, venue: e.target.value })}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
                       required
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-slate-700">
+                    <label
+                      htmlFor="edit-organizer-name"
+                      className="mb-1 block text-xs font-medium text-slate-700"
+                    >
                       Organizer Name
                     </label>
                     <input
+                      id="edit-organizer-name"
                       type="text"
+                      disabled={isCoreLocked}
                       value={form.organizerName}
                       onChange={(e) => setForm({ ...form, organizerName: e.target.value })}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
                       required
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-slate-700">
+                    <label
+                      htmlFor="edit-contact-email"
+                      className="mb-1 block text-xs font-medium text-slate-700"
+                    >
                       Contact Email
                     </label>
                     <input
+                      id="edit-contact-email"
                       type="email"
+                      disabled={isCoreLocked}
                       value={form.contactEmail}
                       onChange={(e) => setForm({ ...form, contactEmail: e.target.value })}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
                       required
                     />
                   </div>
@@ -344,7 +402,10 @@ export default function EventEditPage() {
 
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-slate-700">
+                    <label
+                      htmlFor="edit-banner"
+                      className="mb-1 block text-xs font-medium text-slate-700"
+                    >
                       Update Banner Image
                     </label>
                     {event.bannerUrl && (
@@ -355,14 +416,19 @@ export default function EventEditPage() {
                       />
                     )}
                     <input
+                      id="edit-banner"
                       type="file"
+                      disabled={isCoreLocked}
                       accept="image/png,image/jpeg,image/webp,image/gif"
                       onChange={(e) => setBannerFile(e.target.files?.[0] || null)}
-                      className="block w-full text-xs text-slate-600"
+                      className="block w-full text-xs text-slate-600 disabled:cursor-not-allowed disabled:opacity-50"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-slate-700">
+                    <label
+                      htmlFor="edit-logo"
+                      className="mb-1 block text-xs font-medium text-slate-700"
+                    >
                       Update Event Logo
                     </label>
                     {event.logoUrl && (
@@ -373,10 +439,12 @@ export default function EventEditPage() {
                       />
                     )}
                     <input
+                      id="edit-logo"
                       type="file"
+                      disabled={isCoreLocked}
                       accept="image/png,image/jpeg,image/webp,image/gif"
                       onChange={(e) => setLogoFile(e.target.files?.[0] || null)}
-                      className="block w-full text-xs text-slate-600"
+                      className="block w-full text-xs text-slate-600 disabled:cursor-not-allowed disabled:opacity-50"
                     />
                   </div>
                 </div>

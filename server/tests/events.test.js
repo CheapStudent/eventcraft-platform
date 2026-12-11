@@ -262,4 +262,42 @@ describe('Integration: Dashboard, Event & Ticket APIs', () => {
     expect(res.status).toBe(400);
     expect(res.body.message).toMatch(/booked seats/i);
   });
+
+  it('PATCH /api/events/:id locks schedule/venue while published and allows title/description updates', async () => {
+    const { orgId, token } = mockAuthOrg();
+    const eventId = new mongoose.Types.ObjectId();
+    const saveMock = vi.fn().mockResolvedValue(true);
+
+    vi.spyOn(Event, 'findById').mockResolvedValue({
+      _id: eventId,
+      organizationId: orgId,
+      status: 'published',
+      title: 'TechFest',
+      category: 'Technology',
+      description: 'Annual summit',
+      eventDate: new Date('2026-12-15T00:00:00.000Z'),
+      startTime: '10:00',
+      endTime: '17:00',
+      mode: 'offline',
+      venue: 'Noida',
+      organizerName: 'CodeClub',
+      contactEmail: 'team@codeclub.in',
+      contactPhone: '',
+      save: saveMock,
+    });
+
+    const lockedRes = await request(app)
+      .patch(`/api/events/${eventId}`)
+      .set('Cookie', [`token=${token}`])
+      .send({ venue: 'Mumbai' });
+    expect(lockedRes.status).toBe(400);
+    expect(lockedRes.body.message).toMatch(/locked/i);
+
+    const allowedRes = await request(app)
+      .patch(`/api/events/${eventId}`)
+      .set('Cookie', [`token=${token}`])
+      .send({ title: 'TechFest Updated', description: 'Updated description text' });
+    expect(allowedRes.status).toBe(200);
+    expect(saveMock).toHaveBeenCalledTimes(1);
+  });
 });
