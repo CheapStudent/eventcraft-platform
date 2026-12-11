@@ -43,6 +43,7 @@ export async function signup(req, res, next) {
 
     return res.status(201).json({
       message: 'Organization registered successfully.',
+      token,
       organization: org.toJSON(),
     });
   } catch (err) {
@@ -81,6 +82,7 @@ export async function login(req, res, next) {
 
     return res.status(200).json({
       message: 'Logged in successfully.',
+      token,
       organization: org.toJSON(),
     });
   } catch (err) {

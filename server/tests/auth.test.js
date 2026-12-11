@@ -221,6 +221,7 @@ describe('Integration: Auth API routes', () => {
       .send({ email: 'team@codespark.in', password: 'password123' });
 
     expect(okRes.status).toBe(200);
+    expect(okRes.body.token).toBeTruthy();
     expect(okRes.headers['set-cookie']?.[0]).toContain('token=');
 
     vi.spyOn(Organization, 'findOne').mockReturnValueOnce(
@@ -261,5 +262,12 @@ describe('Integration: Auth API routes', () => {
 
     expect(authed.status).toBe(200);
     expect(authed.body.organization.name).toBe('CodeSpark Club');
+
+    const bearerAuthed = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${token}`);
+
+    expect(bearerAuthed.status).toBe(200);
+    expect(bearerAuthed.body.organization.name).toBe('CodeSpark Club');
   });
 });

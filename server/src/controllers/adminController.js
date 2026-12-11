@@ -55,6 +55,7 @@ export async function adminLogin(req, res, next) {
 
     return res.status(200).json({
       message: 'Admin logged in successfully.',
+      token,
       admin: admin.toJSON(),
     });
   } catch (err) {
